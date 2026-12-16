@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一杯咖啡的账 · 散户的那一夜</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;900&family=Noto+Sans+SC:wght@400;700&family=Courier+Prime:wght@700&display=swap">
+<style>
+:root{
+  --paper:#ECE4D2; --paper2:#E2D8C1; --ink:#1C1B19; --red:#C23B2A; --down:#2F7A4E; --night:#1E2A38;
+  --serif:"Noto Serif SC","Songti SC",serif; --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"Courier Prime","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0d0d0c;color:var(--paper);font-family:var(--sans)}
+body{display:flex;align-items:center;justify-content:center;min-height:100%}
+.frame{position:relative;width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;background:#000;overflow:hidden}
+svg#s{position:absolute;inset:0;width:100%;height:100%;display:block}
+.serif{font-family:var(--serif)} .sans{font-family:var(--sans)} .mono{font-family:var(--mono)}
+/* 电影黑边 + 字幕 */
+.bar{position:absolute;left:0;right:0;height:7%;background:#000;z-index:5;pointer-events:none}
+.bar.t{top:0}.bar.b{bottom:0}
+.sub{position:absolute;left:8%;right:8%;bottom:9%;z-index:6;text-align:center;font-family:var(--serif);font-weight:500;
+  font-size:clamp(14px,2.3vw,30px);line-height:1.45;color:#F4EEDF;text-shadow:0 2px 0 #000,0 0 14px rgba(0,0,0,.9);opacity:0;pointer-events:none}
+.sub small{display:block;font-family:var(--sans);font-size:.5em;letter-spacing:.08em;opacity:.75;margin-top:.3em}
+/* 控件 */
+.ov{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;
+  background:radial-gradient(ellipse at center,rgba(20,18,15,.55),rgba(0,0,0,.9))}
+.ov h1{margin:0;font-family:var(--serif);font-weight:900;font-size:clamp(24px,5vw,64px);letter-spacing:.12em;color:#F1E9D6}
+.ov p{margin:0;font-size:clamp(12px,1.6vw,18px);color:#CFC6B1;letter-spacing:.06em}
+.btn{font:700 clamp(15px,1.8vw,20px)/1 var(--sans);color:#1C1B19;background:#ECE4D2;border:0;padding:14px 30px;min-height:48px;cursor:pointer;
+  box-shadow:5px 5px 0 var(--red);transform:rotate(-1.5deg);letter-spacing:.1em}
+.btn:hover{transform:rotate(0)}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.ctl{position:absolute;top:8.5%;right:2%;z-index:7;display:flex;gap:8px}
+.ctl button{font:500 13px/1 var(--sans);color:#ECE4D2;background:rgba(0,0,0,.45);border:1px solid rgba(236,228,210,.5);padding:8px 12px;min-height:44px;min-width:44px;cursor:pointer}
+.end{position:absolute;right:3%;bottom:9%;z-index:8;display:none}
+@media (orientation:portrait) and (max-width:700px){.hint{display:block!important}}
+.hint{display:none;position:fixed;bottom:16px;left:0;right:0;text-align:center;font-size:13px;color:#9b937f}
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+<svg id="s" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-label="动画：2020年4月2日瑞幸自曝造假那一夜，一个散户的崩溃">
+<defs>
+  <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="5"/>
+  </filter>
+  <filter id="cut" x="-10%" y="-10%" width="125%" height="125%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="4" result="d"/>
+    <feDropShadow in="d" dx="6" dy="7" stdDeviation="0" flood-color="#000" flood-opacity=".32"/>
+  </filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="11"/>
+    <feColorMatrix values="0 0 0 0 0.12  0 0 0 0 0.1  0 0 0 0 0.08  0 0 0 0.55 0"/>
+  </filter>
+  <filter id="glow"><feGaussianBlur stdDeviation="18"/></filter>
+  <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+    <circle cx="4.5" cy="4.5" r="1.6" fill="#1C1B19" opacity=".22"/>
+  </pattern>
+  <pattern id="dotsL" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+    <circle cx="3.5" cy="3.5" r="1.1" fill="#fff" opacity=".18"/>
+  </pattern>
+  <pattern id="print" width="120" height="14" patternUnits="userSpaceOnUse">
+    <rect x="0" y="5" width="112" height="4.5" fill="#1C1B19" opacity=".2"/>
+  </pattern>
+  <pattern id="printD" width="120" height="14" patternUnits="userSpaceOnUse">
+    <rect x="0" y="5" width="112" height="4.5" fill="#ECE4D2" opacity=".14"/>
+  </pattern>
+  <clipPath id="screenClip"><rect x="1048" y="150" width="364" height="640" rx="26"/></clipPath>
+</defs>
+
+<!-- ============ 房间 ============ -->
+<g id="room">
+  <rect width="1600" height="900" fill="#D9CDB3"/>
+  <!-- 旧报纸糊的墙 -->
+  <g id="wall" opacity=".75"></g>
+  <!-- 窗户：深夜城市 -->
+  <g filter="url(#cut)">
+    <rect x="120" y="110" width="400" height="330" fill="#1E2A38"/>
+    <rect x="120" y="110" width="400" height="330" fill="url(#dotsL)"/>
+  </g>
+  <g id="city"></g>
+  <circle cx="440" cy="175" r="34" fill="#ECE4D2" filter="url(#rough)"/>
+  <circle cx="440" cy="175" r="34" fill="url(#print)" opacity=".8"/>
+  <g filter="url(#cut)"><rect x="112" y="102" width="416" height="14" fill="#5B4A3A"/><rect x="112" y="436" width="416" height="16" fill="#5B4A3A"/><rect x="314" y="110" width="12" height="330" fill="#5B4A3A"/></g>
+  <!-- 墙上的钟 -->
+  <g filter="url(#cut)">
+    <circle cx="1290" cy="190" r="70" fill="#ECE4D2"/>
+  </g>
+  <circle cx="1290" cy="190" r="62" fill="none" stroke="#1C1B19" stroke-width="3"/>
+  <g id="ticks"></g>
+  <line id="hHand" x1="1290" y1="190" x2="1290" y2="150" stroke="#1C1B19" stroke-width="7" stroke-linecap="round"/>
+  <line id="mHand" x1="1290" y1="190" x2="1290" y2="138" stroke="#1C1B19" stroke-width="4" stroke-linecap="round"/>
+  <line id="sHand" x1="1290" y1="200" x2="1290" y2="134" stroke="#C23B2A" stroke-width="2"/>
+  <circle cx="1290" cy="190" r="5" fill="#C23B2A"/>
+  <!-- 墙上贴的K线剪报（涨的时候贴的） -->
+  <g id="clip1" filter="url(#cut)" transform="rotate(-4 760 230)">
+    <rect x="640" y="150" width="250" height="170" fill="#F2ECDD"/>
+    <rect x="652" y="200" width="226" height="108" fill="url(#print)"/>
+    <text x="656" y="188" class="serif" font-size="26" font-weight="900" fill="#1C1B19">瑞幸 三个月翻倍</text>
+    <polyline points="660,300 700,286 730,290 770,250 810,236 850,196 875,186" fill="none" stroke="#C23B2A" stroke-width="6"/>
+  </g>
+  <g filter="url(#cut)" transform="rotate(5 560 300)">
+    <rect x="540" y="250" width="70" height="40" fill="#E6C25A" opacity=".9"/>
+  </g>
+  <!-- 地板 -->
+  <rect x="0" y="735" width="1600" height="165" fill="#8A7660"/>
+  <rect x="0" y="735" width="1600" height="165" fill="url(#dots)"/>
+  <!-- 床 -->
+  <g filter="url(#cut)">
+    <rect x="300" y="600" width="660" height="150" fill="#3F5266"/>
+    <rect x="300" y="600" width="660" height="150" fill="url(#dotsL)"/>
+    <rect x="300" y="575" width="660" height="40" fill="#D8D0BE"/>
+    <rect x="290" y="520" width="40" height="230" fill="#5B4A3A"/>
+    <rect x="320" y="545" width="150" height="50" rx="20" fill="#F2ECDD"/>
+  </g>
+  <!-- 书桌 -->
+  <g filter="url(#cut)">
+    <rect x="1080" y="560" width="400" height="26" fill="#6B5642"/>
+    <rect x="1100" y="586" width="22" height="160" fill="#5B4A3A"/>
+    <rect x="1440" y="586" width="22" height="160" fill="#5B4A3A"/>
+  </g>
+  <!-- 台灯 -->
+  <g id="lampLight"><ellipse cx="1180" cy="560" rx="170" ry="60" fill="#F6D98A" opacity=".35" filter="url(#glow)"/></g>
+  <g filter="url(#cut)">
+    <rect x="1150" y="540" width="70" height="20" fill="#2A2A28"/>
+    <rect x="1180" y="430" width="10" height="112" fill="#2A2A28" transform="rotate(12 1185 540)"/>
+    <path d="M1150 395 L1250 395 L1270 455 L1130 455 Z" fill="#C23B2A" transform="rotate(-10 1200 425)"/>
+  </g>
+  <!-- 桌上的咖啡（一杯咖啡的账） -->
+  <g id="cup" filter="url(#cut)">
+    <path d="M1340 480 L1400 480 L1392 560 L1348 560 Z" fill="#F2ECDD"/>
+    <rect x="1344" y="505" width="52" height="26" fill="#3F5266"/>
+    <rect x="1336" y="470" width="68" height="14" rx="4" fill="#ECE4D2" stroke="#1C1B19" stroke-width="2"/>
+  </g>
+  <g id="steam" fill="none" stroke="#F2ECDD" stroke-width="5" stroke-linecap="round" opacity=".8">
+    <path d="M1360 460 q-12 -20 0 -40 q12 -20 0 -40"/>
+    <path d="M1384 455 q-12 -20 0 -40 q12 -20 0 -40"/>
+  </g>
+  <!-- 小陈（剪纸人） 姿势A：坐着看手机 -->
+  <g id="manA" filter="url(#cut)">
+    <path d="M690 640 L820 628 L835 660 L700 690 Z" fill="#2C3A4A"/>
+    <path d="M800 628 L838 640 L846 760 L812 760 Z" fill="#2C3A4A"/>
+    <path d="M800 752 L860 752 L866 772 L800 772 Z" fill="#1C1B19"/>
+    <path d="M640 470 Q690 445 735 470 L745 650 L640 655 Z" fill="#7A8A6E"/>
+    <path d="M640 470 Q690 445 735 470 L745 650 L640 655 Z" fill="url(#dots)"/>
+    <circle cx="700" cy="410" r="48" fill="#E3C3A0"/>
+    <path d="M652 405 Q655 352 708 356 Q752 362 748 402 Q728 388 700 392 Q676 396 660 425 Z" fill="#1C1B19"/>
+    <path d="M720 495 L790 560 L775 575 L705 520 Z" fill="#6D7D62"/>
+    <rect x="772" y="530" width="34" height="56" rx="6" fill="#111" transform="rotate(-18 789 558)"/>
+    <circle cx="796" cy="566" r="13" fill="#E3C3A0"/>
+  </g>
+  <ellipse id="phoneGlowA" cx="770" cy="470" rx="90" ry="70" fill="#BFD8FF" opacity=".35" filter="url(#glow)"/>
+  <!-- 姿势B：双手抱头 -->
+  <g id="manB" filter="url(#cut)" opacity="0">
+    <path d="M690 640 L820 628 L835 660 L700 690 Z" fill="#2C3A4A"/>
+    <path d="M800 628 L838 640 L846 760 L812 760 Z" fill="#2C3A4A"/>
+    <path d="M800 752 L860 752 L866 772 L800 772 Z" fill="#1C1B19"/>
+    <path d="M650 490 Q705 460 760 500 L760 650 L645 655 Z" fill="#7A8A6E"/>
+    <path d="M650 490 Q705 460 760 500 L760 650 L645 655 Z" fill="url(#dots)"/>
+    <circle cx="770" cy="482" r="46" fill="#E3C3A0"/>
+    <path d="M724 488 A46 46 0 0 1 816 488 Q770 474 724 488 Z" fill="#1C1B19"/>
+    <polyline points="688,512 736,602 726,474" fill="none" stroke="#6D7D62" stroke-width="24" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="752,516 816,602 818,474" fill="none" stroke="#6D7D62" stroke-width="24" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="725" cy="470" r="15" fill="#E3C3A0"/>
+    <circle cx="818" cy="470" r="15" fill="#E3C3A0"/>
+  </g>
+  <!-- 扣在床上的手机 -->
+  <g id="bedPhone" opacity="0">
+    <ellipse cx="560" cy="585" rx="70" ry="22" fill="#BFD8FF" opacity=".5" filter="url(#glow)"/>
+    <rect x="525" y="572" width="70" height="18" rx="5" fill="#111" filter="url(#cut)"/>
+  </g>
+  <!-- 渐渐褪色 -->
+  <rect id="drain" width="1600" height="900" fill="#808080" style="mix-blend-mode:saturation" opacity="0"/>
+  <rect id="dark" width="1600" height="900" fill="#0B0F15" opacity="0"/>
+</g>
+
+<!-- ============ 手机特写 ============ -->
+<g id="phone" opacity="0">
+  <rect x="1032" y="132" width="396" height="676" rx="40" fill="#111" filter="url(#cut)"/>
+  <g clip-path="url(#screenClip)">
+    <rect x="1048" y="150" width="364" height="640" fill="#F5F2EA"/>
+    <!-- 持仓页 -->
+    <g id="hold">
+      <text x="1072" y="196" class="sans" font-size="15" fill="#666">我的持仓 · 美股</text>
+      <text x="1072" y="250" class="serif" font-size="34" font-weight="900" fill="#1C1B19">LK 瑞幸咖啡</text>
+      <text x="1072" y="282" class="sans" font-size="15" fill="#666">持有 1,000 股 · 成本 $38.50</text>
+      <text x="1072" y="350" class="mono" font-size="56" font-weight="700" fill="#1C1B19" id="hPrice">$26.20</text>
+      <text x="1072" y="384" class="sans" font-size="17" fill="#2F7A4E" id="hPnl">浮亏 −$12,300（−31.9%）</text>
+      <polyline points="1072,560 1110,520 1150,470 1190,430 1220,445 1250,490 1290,520 1330,540 1388,548" fill="none" stroke="#1C1B19" stroke-width="4"/>
+      <text x="1072" y="600" class="sans" font-size="13" fill="#888">1月 → 4月</text>
+      <rect x="1072" y="640" width="316" height="110" rx="12" fill="#ECE4D2"/>
+      <text x="1090" y="676" class="sans" font-size="16" fill="#1C1B19">备忘：</text>
+      <text x="1090" y="706" class="sans" font-size="18" font-weight="700" fill="#1C1B19">等它涨回 38.5 就走。</text>
+      <text x="1090" y="734" class="sans" font-size="14" fill="#666">（一月写的）</text>
+    </g>
+    <!-- 推送 -->
+    <g id="push" opacity="0">
+      <rect x="1060" y="166" width="340" height="150" rx="16" fill="#fff" stroke="#ddd"/>
+      <text x="1078" y="196" class="sans" font-size="14" fill="#888">财经快讯 · 现在</text>
+      <text x="1078" y="228" class="sans" font-size="19" font-weight="700" fill="#1C1B19">瑞幸公告：内部调查发现</text>
+      <text x="1078" y="256" class="sans" font-size="19" font-weight="700" fill="#1C1B19">2019年二至四季度虚假交易</text>
+      <text x="1078" y="284" class="sans" font-size="19" font-weight="700" fill="#C23B2A">金额约 22 亿元人民币</text>
+    </g>
+  </g>
+</g>
+
+<!-- ============ 剪报标题砸下来 ============ -->
+<g id="slams"></g>
+
+<!-- ============ 开盘：行情纸带 ============ -->
+<g id="market" opacity="0">
+  <rect width="1600" height="900" fill="#151513"/>
+  <rect width="1600" height="900" fill="url(#printD)" opacity=".7"/>
+  <g id="mWall"></g>
+  <text x="120" y="172" class="sans" font-size="22" fill="#B9B09B" letter-spacing="4">2020年4月2日 · 纳斯达克 · LK</text>
+  <g id="tape" filter="url(#cut)">
+    <rect x="80" y="190" width="1440" height="250" fill="#ECE4D2" transform="rotate(-1.5 800 315)"/>
+    <rect x="80" y="190" width="1440" height="250" fill="url(#print)" opacity=".35" transform="rotate(-1.5 800 315)"/>
+  </g>
+  <text id="bigPrice" x="150" y="390" class="mono" font-size="190" font-weight="700" fill="#1C1B19">$26.20</text>
+  <text id="bigPct" x="1460" y="300" class="mono" font-size="72" font-weight="700" fill="#2F7A4E" text-anchor="end">0.0%</text>
+  <text id="haltN" x="1460" y="380" class="sans" font-size="30" font-weight="700" fill="#C23B2A" text-anchor="end"></text>
+  <!-- 走势：黑胶带往下撕 -->
+  <polyline id="chart" points="" fill="none" stroke="#ECE4D2" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" filter="url(#rough)"/>
+  <g id="stamps"></g>
+  <text x="1480" y="172" class="sans" font-size="22" fill="#B9B09B" text-anchor="end">小陈的 1,000 股，现在值 <tspan id="acctV" class="mono" font-size="34" font-weight="700" fill="#ECE4D2">$26,200</tspan></text>
+  <text x="1480" y="822" class="sans" font-size="16" fill="#8E8673" text-anchor="end">盘中价格为示意 · 收盘价、跌幅、停牌次数为史实</text>
+</g>
+
+<!-- ============ 群聊 ============ -->
+<g id="chat"></g>
+
+<!-- ============ 结尾：第二天的报纸 ============ -->
+<g id="news" opacity="0">
+  <rect width="1600" height="900" fill="#0E0E0D"/>
+  <g filter="url(#cut)" id="sheet" transform="rotate(-1.2 800 450)">
+    <rect x="170" y="70" width="1260" height="770" fill="#ECE4D2"/>
+  </g>
+  <g transform="rotate(-1.2 800 450)">
+    <text x="800" y="150" class="serif" font-size="58" font-weight="900" fill="#1C1B19" text-anchor="middle" letter-spacing="12">晚 报</text>
+    <line x1="210" y1="172" x2="1390" y2="172" stroke="#1C1B19" stroke-width="3"/>
+    <line x1="210" y1="180" x2="1390" y2="180" stroke="#1C1B19" stroke-width="1"/>
+    <text x="210" y="205" class="sans" font-size="17" fill="#333">2020年4月3日 星期五</text>
+    <text x="1390" y="205" class="sans" font-size="17" fill="#333" text-anchor="end">财经 · 头版</text>
+    <text x="800" y="300" class="serif" font-size="80" font-weight="900" fill="#1C1B19" text-anchor="middle">瑞幸自曝造假 股价一日蒸发七成</text>
+    <!-- 三个数字牌 -->
+    <g class="fact" opacity="0">
+      <rect x="215" y="350" width="370" height="200" fill="#1C1B19"/>
+      <text x="400" y="425" class="mono" font-size="64" font-weight="700" fill="#ECE4D2" text-anchor="middle">$6.40</text>
+      <text x="400" y="470" class="sans" font-size="22" fill="#ECE4D2" text-anchor="middle">4月2日收盘，跌 75.6%</text>
+      <text x="400" y="520" class="sans" font-size="16" fill="#C9BFA8" text-anchor="middle">史实 · 前一日约 $26.2</text>
+    </g>
+    <g class="fact" opacity="0">
+      <rect x="615" y="350" width="370" height="200" fill="#C23B2A"/>
+      <text x="800" y="425" class="mono" font-size="64" font-weight="700" fill="#ECE4D2" text-anchor="middle">6 次</text>
+      <text x="800" y="470" class="sans" font-size="22" fill="#ECE4D2" text-anchor="middle">当天交易被暂停的次数</text>
+      <text x="800" y="520" class="sans" font-size="16" fill="#F3D3CC" text-anchor="middle">史实 · 盘中最多跌约 81%</text>
+    </g>
+    <g class="fact" opacity="0">
+      <rect x="1015" y="350" width="370" height="200" fill="#1C1B19"/>
+      <text x="1200" y="425" class="mono" font-size="64" font-weight="700" fill="#ECE4D2" text-anchor="middle">≈22亿</text>
+      <text x="1200" y="470" class="sans" font-size="22" fill="#ECE4D2" text-anchor="middle">虚假交易额（人民币）</text>
+      <text x="1200" y="520" class="sans" font-size="16" fill="#C9BFA8" text-anchor="middle">史实 · 2019年二至四季度</text>
+    </g>
+    <rect x="215" y="580" width="560" height="200" fill="url(#print)"/>
+    <rect x="825" y="580" width="560" height="200" fill="url(#print)"/>
+    <rect x="215" y="592" width="1170" height="150" fill="#ECE4D2"/>
+    <text x="800" y="648" class="serif" font-size="34" fill="#1C1B19" font-weight="900" text-anchor="middle" id="lastLine1" opacity="0">约 50 亿美元市值，一天之内没了。</text>
+    <text x="800" y="712" class="serif" font-size="34" fill="#C23B2A" font-weight="900" text-anchor="middle" id="lastLine2" opacity="0">报纸上是一个数字，每个账户里是一个人的夜晚。</text>
+    <text x="215" y="800" class="sans" font-size="16" fill="#555">资料来源：第一财经 Yicai Global（2020-04-03）；财新 Caixin Global（2020-04-03）；China Daily（2020-04-04）。小陈为虚构人物。</text>
+  </g>
+</g>
+
+<!-- 颗粒（全局） -->
+<rect width="1600" height="900" filter="url(#grain)" opacity=".5" pointer-events="none" style="mix-blend-mode:multiply"/>
+<rect id="flash" width="1600" height="900" fill="#fff" opacity="0" pointer-events="none"/>
+<rect id="fadeBlack" width="1600" height="900" fill="#000" opacity="1" pointer-events="none"/>
+</svg>
+
+<div class="bar t"></div><div class="bar b"></div>
+<div class="sub" id="sub"></div>
+<div class="ctl" id="ctl" hidden><button id="bMute" aria-label="静音">声音 开</button><button id="bSkip">跳到结尾</button></div>
+<button class="btn end" id="bAgain">再看一遍</button>
+<div class="ov" id="ov">
+  <h1>散户的那一夜</h1>
+  <p>一杯咖啡的账 · 2020年4月2日 · 约 1 分钟</p>
+  <button class="btn" id="bPlay">▶ 播放（建议开声音）</button>
+</div>
+</div>
+<p class="hint">横过手机看效果更好</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+const NS="http://www.w3.org/2000/svg";
+const $=id=>document.getElementById(id);
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
+// 可复现的随机
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+// 撕纸边的矩形
+function torn(x,y,w,h,j=7){const p=[];const step=18;
+  for(let i=0;i<=w;i+=step)p.push([x+i,y+(rnd()-.5)*j]);
+  for(let i=0;i<=h;i+=step)p.push([x+w+(rnd()-.5)*j,y+i]);
+  for(let i=w;i>=0;i-=step)p.push([x+i,y+h+(rnd()-.5)*j]);
+  for(let i=h;i>=0;i-=step)p.push([x+(rnd()-.5)*j,y+i]);
+  return "M"+p.map(q=>q[0].toFixed(1)+" "+q[1].toFixed(1)).join("L")+"Z";}
+
+// 墙上的旧报纸
+(function(){const g=$("wall");
+  [[0,0,420,300,-3],[380,-20,520,260,2],[860,10,460,280,-2],[1280,-10,360,320,3],[-20,280,300,300,4],[880,290,420,260,-3],[1300,300,330,300,2],[560,330,360,240,1]]
+  .forEach(([x,y,w,h,r])=>{const s=el("g",{transform:`rotate(${r} ${x+w/2} ${y+h/2})`},g);
+    el("path",{d:torn(x,y,w,h,10),fill:"#E8DFCB"},s);
+    el("rect",{x:x+20,y:y+46,width:w-40,height:h-66,fill:"url(#print)"},s);
+    el("rect",{x:x+20,y:y+16,width:(w-40)*.6,height:18,fill:"#1C1B19",opacity:.25},s);});
+  // 城市灯
+  const c=$("city");for(let i=0;i<26;i++){const x=135+rnd()*360,y=300+rnd()*120;el("rect",{x,y,width:8+rnd()*6,height:6+rnd()*8,fill:rnd()>.3?"#F2C96B":"#BFD8FF",opacity:.85},c);}
+  for(let i=0;i<7;i++){const x=125+i*56,h=60+rnd()*110;el("rect",{x,y:440-h,width:46,height:h,fill:"#141C26",opacity:.9},c);}
+  const t=$("ticks");for(let i=0;i<12;i++){const a=i/12*Math.PI*2;el("line",{x1:1290+Math.sin(a)*52,y1:190-Math.cos(a)*52,x2:1290+Math.sin(a)*60,y2:190-Math.cos(a)*60,stroke:"#1C1B19","stroke-width":i%3?2:4},t);}
+  // 行情墙后的碎纸
+  const mw=$("mWall");for(let i=0;i<9;i++){const x=rnd()*1500,y=480+rnd()*300,w=120+rnd()*200,h=60+rnd()*80;
+    el("path",{d:torn(x,y,w,h,8),fill:"#2A2925",transform:`rotate(${(rnd()-.5)*14} ${x} ${y})`},mw);}
+})();
+
+// 时钟：设置时间（时，分）
+function setClock(h,m){const ma=m/60*360,ha=(h%12+m/60)/12*360;
+  gsap.set("#mHand",{rotation:ma,svgOrigin:"1290 190"});gsap.set("#hHand",{rotation:ha,svgOrigin:"1290 190"});}
+setClock(20,6);
+
+/* ============ 声音（现场合成） ============ */
+let ac=null,master=null,muted=false,drone=[];
+function audioInit(){try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.8;master.connect(ac.destination);}catch(e){ac=null}}
+function now(){return ac?ac.currentTime:0}
+function tone(f,t0,dur,type="sine",vol=.2,glideTo){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);
+  if(glideTo)o.frequency.exponentialRampToValueAtTime(glideTo,t0+dur);g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.015);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g).connect(master);o.start(t0);o.stop(t0+dur+.05);}
+function noise(t0,dur,vol=.2,freq=1200,q=.8){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type="bandpass";f.frequency.value=freq;f.Q.value=q;const g=ac.createGain();
+  g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);s.connect(f).connect(g).connect(master);s.start(t0);}
+const SFX={
+  tick(){const t=now();noise(t,.03,.25,3200,4)},
+  ding(){const t=now();tone(1318,t,.5,"sine",.18);tone(1760,t+.12,.7,"sine",.15)},
+  slam(){const t=now();tone(120,t,.35,"sine",.5,40);noise(t,.25,.35,600,.6)},
+  rip(){const t=now();noise(t,.35,.3,2500,.5)},
+  halt(){const t=now();tone(70,t,.6,"sine",.6,30);noise(t,.12,.4,180,1);tone(220,t,.4,"square",.04,110)},
+  beat(){const t=now();tone(58,t,.18,"sine",.5,40);tone(52,t+.2,.2,"sine",.35,38)},
+  msg(){const t=now();tone(880,t,.12,"triangle",.08)},
+  piano(f,d=2.4,v=.16){const t=now();tone(f,t,d,"triangle",v);tone(f*2,t,d*.6,"sine",v*.25)}
+};
+function droneOn(){if(!ac)return;const g=ac.createGain();g.gain.value=0.0001;g.connect(master);const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=380;lp.connect(g);
+  [55,55.6,82.4].forEach(f=>{const o=ac.createOscillator();o.type="sawtooth";o.frequency.value=f;o.connect(lp);o.start();drone.push(o)});
+  g.gain.exponentialRampToValueAtTime(.12,now()+4);drone.g=g;drone.lp=lp;}
+function droneTo(v,cut,sec=2){if(!drone.g)return;drone.g.gain.cancelScheduledValues(now());drone.g.gain.setTargetAtTime(Math.max(v,0.0001),now(),sec/3);
+  if(cut)drone.lp.frequency.setTargetAtTime(cut,now(),sec/3);}
+function droneOff(){if(!drone.g)return;drone.g.gain.setTargetAtTime(0.0001,now(),.6);const os=drone.splice(0);setTimeout(()=>os.forEach(o=>{try{o.stop()}catch(e){}}),3000);drone.g=null;}
+
+/* ============ 字幕 ============ */
+function sub(tl,t,html,dur=3.2){tl.call(()=>{$("sub").innerHTML=html},null,t).fromTo("#sub",{opacity:0,y:8},{opacity:1,y:0,duration:.5},t).to("#sub",{opacity:0,duration:.5},t+dur);}
+
+/* ============ 时间线 ============ */
+const tl=gsap.timeline({paused:true});
+// 蒸汽一直飘
+const steamTw=gsap.to("#steam path",{y:-14,opacity:.2,duration:1.8,repeat:-1,yoyo:true,stagger:.4,ease:"sine.inOut",paused:true});
+// 秒针
+let clockSec=0;const secTw=gsap.to({},{duration:1,repeat:-1,paused:true,onRepeat(){clockSec+=6;gsap.set("#sHand",{rotation:clockSec,svgOrigin:"1290 190"});if(tickOn)SFX.tick();}});
+let tickOn=true;
+
+// ---- 第一幕：等它涨回来（0–9s）
+tl.to("#fadeBlack",{opacity:0,duration:1.6},0)
+  .call(()=>{steamTw.play();secTw.play();},null,0);
+sub(tl,.8,"小陈，大三。一月份，他在 38.5 美元买了 1000 股瑞幸。<small>2020年4月2日 · 晚上八点 · 北京时间</small>",3.6);
+tl.fromTo("#phone",{opacity:0,x:60,rotation:3,svgOrigin:"1230 470"},{opacity:1,x:0,rotation:-2,duration:.9,ease:"back.out(1.6)"},4.6)
+  .to("#room",{opacity:.55,duration:.9},4.6);
+sub(tl,5,"股价一路往下，他一直在等。<br>等它涨回来，就走。",3.4);
+
+// ---- 第二幕：推送（9–17s）
+tl.call(()=>{SFX.ding();navigator.vibrate&&navigator.vibrate(80)},null,9)
+  .fromTo("#push",{opacity:0,y:-60},{opacity:1,y:0,duration:.45,ease:"back.out(2)"},9)
+  .to("#hold",{opacity:.25,duration:.4},9.2)
+  .to("#phone",{scale:1.12,svgOrigin:"1230 240",duration:2.2,ease:"power2.inOut"},9.6);
+sub(tl,10,"“……虚假交易金额约 22 亿元人民币。”",2.6);
+// 剪报砸下来
+const words=[["造假",280,300,-8,150,"#C23B2A"],["22亿",640,560,5,170,"#1C1B19"],["虚构交易",160,640,3,96,"#1C1B19"],["自曝",700,250,-4,120,"#1C1B19"],["？",990,420,10,200,"#C23B2A"]];
+words.forEach(([w,x,y,r,fs,col],i)=>{const g=el("g",{opacity:0},$("slams"));
+  const tw=w.length*fs*.98+50,th=fs*1.25;const gg=el("g",{transform:`rotate(${r} ${x} ${y})`,filter:"url(#cut)"},g);
+  el("path",{d:torn(x-tw/2,y-th*.78,tw,th,12),fill:i%2?"#ECE4D2":"#F4EEDF"},gg);
+  el("text",{x,y:y+fs*.3,"text-anchor":"middle",class:"serif","font-size":fs,"font-weight":900,fill:col},gg,w);
+  const t=12.7+i*.55;
+  tl.fromTo(g,{opacity:0,scale:2.2,svgOrigin:`${x} ${y}`},{opacity:1,scale:1,duration:.22,ease:"power4.in"},t)
+    .call(()=>{SFX.slam();},null,t+.2)
+    .fromTo("#s",{x:0},{x:(i%2?-1:1)*10,duration:.05,yoyo:true,repeat:3},t+.2);
+});
+tl.to("#phone",{opacity:0,duration:.4},15.6).to("#slams",{opacity:0,duration:.35},16.6)
+  .call(()=>{SFX.rip();droneTo(.18,700)},null,16.6);
+
+// ---- 第三幕：开盘（17–36s）
+tl.to("#market",{opacity:1,duration:.5},16.8);
+sub(tl,17.2,"晚上 9 点 30 分，美股开盘。",2.2);
+const steps=[[26.20,0],[21.40,0],[17.80,1],[14.60,0],[11.90,1],[9.70,1],[7.60,1],[4.99,1],[6.90,1],[6.40,0]];
+const startP=26.20;const pts=[];
+steps.forEach(([p,halt],i)=>{const t=19.4+i*1.45;const x=150+i*140,y=480+(1-p/startP)*290;pts.push(`${x},${y}`);const ptsNow=pts.join(" ");
+  const pct=((p/startP-1)*100);
+  tl.call(()=>{
+      $("bigPrice").textContent="$"+p.toFixed(2);$("bigPct").textContent=(pct<0?"▼":"")+Math.abs(pct).toFixed(1)+"%";
+      $("chart").setAttribute("points",ptsNow);$("acctV").textContent="$"+Math.round(p*1000).toLocaleString("en-US");
+      if(i>0&&!halt)SFX.beat();
+    },null,t)
+    .fromTo("#bigPrice",{x:-10},{x:0,duration:.3,ease:"power2.out"},t);
+  if(halt){const n=steps.slice(0,i+1).filter(s=>s[1]).length;const sx=x+10,sy=(n%2?y-62:y+58);
+    const g=el("g",{opacity:0,transform:`rotate(${(rnd()-.5)*24} ${sx} ${sy})`},$("stamps"));
+    el("rect",{x:sx-66,y:sy-28,width:132,height:52,fill:"none",stroke:"#C23B2A","stroke-width":6,filter:"url(#rough)"},g);
+    el("text",{x:sx,y:sy+10,"text-anchor":"middle",class:"serif","font-size":26,"font-weight":900,fill:"#C23B2A",filter:"url(#rough)"},g,"暂停交易");
+    tl.fromTo(g,{opacity:0,scale:1.8,svgOrigin:`${sx} ${sy}`},{opacity:.92,scale:1,duration:.18,ease:"power4.in"},t+.6)
+      .call(()=>{SFX.halt();$("haltN").textContent=`第 ${n} 次停牌`;},null,t+.75)
+      .fromTo("#flash",{opacity:.25},{opacity:0,duration:.4},t+.75);
+  }
+});
+tl.to("#bigPct",{scale:1.15,svgOrigin:"1460 280",duration:.3,yoyo:true,repeat:1},33.2);
+sub(tl,33.6,"收盘：6.40 美元。一天，跌了 75.6%。<small>史实</small>",2.6);
+
+// ---- 第四幕：房间（36–49s）
+tl.to("#market",{opacity:0,duration:1},36.2)
+  .call(()=>{droneTo(.07,260,4);setClock(23,52);},null,36.2)
+  .set("#room",{opacity:1},36.2)
+  .set("#manA,#phoneGlowA",{opacity:0},36.2).set("#manB,#bedPhone",{opacity:1},36.2)
+  .set("#drain",{opacity:.85},36.2).set("#dark",{opacity:.35},36.2)
+  .to("#lampLight",{opacity:0,duration:.08,repeat:5,yoyo:true},38.4).set("#lampLight",{opacity:0},39.2)
+  .to("#dark",{opacity:.55,duration:.4},39.2)
+  .call(()=>steamTw.pause(),null,38).to("#steam",{opacity:0,duration:3},38);
+sub(tl,37,"那一晚，他的 1000 股只剩 6400 美元。<br>一月份，它们值 38500。",3.4);
+// 群聊（虚构）
+const msgs=[["老王","我靠什么情况？？？",0],["阿杰","盘中跌了八成了",1],["老王","还能抄底吗",0],["小雨","我把下学期生活费也放进去了……",1],["阿杰","……",0]];
+const cg=$("chat");
+msgs.forEach(([who,text,side],i)=>{const t=40.6+i*.95;const w=Math.max(220,text.length*26+60),x=side?1440-w:980,y=330+i*78;
+  const g=el("g",{opacity:0,transform:`rotate(${(rnd()-.5)*4} ${x} ${y})`},cg);
+  el("path",{d:torn(x,y,w,60,6),fill:side?"#C9DDB8":"#F4EEDF",filter:"url(#cut)"},g);
+  el("text",{x:x+16,y:y+24,class:"sans","font-size":15,fill:"#555"},g,who);
+  el("text",{x:x+16,y:y+48,class:"sans","font-size":21,"font-weight":700,fill:"#1C1B19"},g,text);
+  tl.fromTo(g,{opacity:0,y:12},{opacity:1,y:0,duration:.3,ease:"back.out(2)"},t).call(()=>SFX.msg(),null,t);
+});
+tl.call(()=>{tickOn=true},null,40);
+tl.to("#chat",{opacity:.0,duration:1.2},46);
+sub(tl,45.4,"我一直以为，我买的是一家公司。",2.4);
+sub(tl,48.1,"原来我买的，只是一个故事。",2.6);
+tl.call(()=>{SFX.piano(220,3);},null,45.4).call(()=>{SFX.piano(196,3)},null,46.6).call(()=>{SFX.piano(174.6,3.4)},null,48.1).call(()=>{SFX.piano(164.8,4.5,.2)},null,49.4);
+
+// ---- 第五幕：第二天的报纸（51–62s）
+tl.to("#fadeBlack",{opacity:1,duration:.8},50.8)
+  .call(()=>{tickOn=false;secTw.pause();droneOff();},null,51.4)
+  .set("#news",{opacity:1},51.6).set("#room",{opacity:0},51.6)
+  .to("#fadeBlack",{opacity:0,duration:.6},51.6)
+  .fromTo("#news",{scale:1.08,svgOrigin:"800 450"},{scale:1,duration:6,ease:"power1.out"},51.6)
+  .call(()=>SFX.rip(),null,51.6);
+tl.to("#news .fact",{opacity:1,duration:.35,stagger:.9},52.8).call(()=>{SFX.slam()},null,52.9).call(()=>{SFX.slam()},null,53.8).call(()=>{SFX.slam()},null,54.7);
+tl.to("#lastLine1",{opacity:1,duration:.6},56).to("#lastLine2",{opacity:1,duration:.6},57.4)
+  .call(()=>{SFX.piano(220,4,.14);setTimeout(()=>SFX.piano(329.6,4,.12),500);setTimeout(()=>SFX.piano(261.6,5,.12),1000)},null,57.4)
+  .call(()=>{$("bAgain").style.display="block";},null,60);
+
+/* ============ 控件 ============ */
+function start(){if(!ac)audioInit();if(ac&&ac.state==="suspended")ac.resume();
+  $("ov").style.display="none";$("ctl").hidden=false;$("bAgain").style.display="none";
+  // 复位
+  clockSec=0;tickOn=true;setClock(20,6);droneOff();droneOn();
+  steamTw.restart();secTw.restart();tl.restart();}
+$("bPlay").onclick=start;$("bAgain").onclick=start;
+$("bMute").onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:.8;$("bMute").textContent=muted?"声音 关":"声音 开";};
+$("bSkip").onclick=()=>{tl.seek(51.7);droneOff();secTw.pause();};
+// 调试：截图用
+window.__seek=t=>{tl.seek(t,false);};
+window.__tl=tl;
+</script>
+</body>
+</html>

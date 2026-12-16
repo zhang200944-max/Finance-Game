@@ -1,0 +1,682 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>交易所学徒</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a trading terminal in three panes — watchlist | chart + order ticket | news tape + term ledger. Red = up, green = down (A-share convention). */
+:root{
+  --bg:#E9EDF1; --panel:#FBFCFD; --sunk:#F1F4F7; --ink:#15202B; --muted:#5A6774; --line:#D3DAE1;
+  --brass:#9A6A0E; --brass-soft:#F3E6C8; --up:#C8302A; --up-soft:#F8DEDC; --down:#147F4C; --down-soft:#D8EFE3;
+  --shadow:0 1px 2px rgba(21,32,43,.06),0 8px 24px rgba(21,32,43,.06);
+  --f-display:"Noto Serif SC","Songti SC","STSong",serif;
+  --f-body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --f-num:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D131A; --panel:#141C25; --sunk:#0F161E; --ink:#E2E8EE; --muted:#8C99A6; --line:#243140;
+  --brass:#DDAA45; --brass-soft:#3A2F17; --up:#FF5B52; --up-soft:#3A1B1A; --down:#33C27A; --down-soft:#12301F;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0D131A; --panel:#141C25; --sunk:#0F161E; --ink:#E2E8EE; --muted:#8C99A6; --line:#243140;
+  --brass:#DDAA45; --brass-soft:#3A2F17; --up:#FF5B52; --up-soft:#3A1B1A; --down:#33C27A; --down-soft:#12301F;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark }
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.55}
+.wrap{max-width:1320px;margin:0 auto;padding-inline:16px;padding-block:14px 32px;display:flex;flex-direction:column;gap:14px}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--muted)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+/* header */
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 28px;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+.brand{display:flex;flex-direction:column;gap:2px;margin-right:auto}
+.brand h1{font-family:var(--f-display);font-weight:900;font-size:clamp(26px,4vw,36px);line-height:1;margin:0;letter-spacing:.04em}
+.brand h1 span{color:var(--brass)}
+.brand p{margin:0;color:var(--muted);font-size:12.5px}
+.kpis{display:flex;flex-wrap:wrap;gap:6px 22px}
+.kpi{display:flex;flex-direction:column;min-width:0}
+.kpi .lab{font-size:11.5px;color:var(--muted);letter-spacing:.06em}
+.kpi .val{font-family:var(--f-num);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.daybox{display:flex;align-items:center;gap:10px}
+.daycount{font-family:var(--f-num);font-size:13px;color:var(--muted)}
+.daycount b{font-size:22px;color:var(--ink)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:8px 14px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.btn.primary:hover{opacity:.9}
+.btn.buy{background:var(--up);border-color:var(--up);color:#fff;font-weight:700}
+.btn.sell{background:var(--down);border-color:var(--down);color:#fff;font-weight:700}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* tape */
+.tape{display:flex;gap:10px;align-items:center;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:13px}
+.tape .tag{flex:none;font-size:11px;font-weight:700;letter-spacing:.1em;padding:2px 7px;border-radius:3px;background:var(--brass-soft);color:var(--brass)}
+.tape .txt{min-width:0;flex:1}
+
+/* grid */
+.grid{display:grid;grid-template-columns:290px minmax(0,1fr) 340px;gap:14px;align-items:start}
+@media (max-width:1100px){.grid{grid-template-columns:270px minmax(0,1fr)}.side{grid-column:1/-1}}
+@media (max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);min-width:0}
+.pane h2{font-family:var(--f-display);font-size:15px;font-weight:600;margin:0;padding:12px 14px 10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pane h2 small{font-family:var(--f-body);font-weight:400;color:var(--muted);font-size:12px}
+
+/* watchlist */
+.wl{list-style:none;margin:0;padding:4px 0}
+.wl li button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;padding:9px 14px;cursor:pointer;border-left:3px solid transparent}
+.wl li button:hover{background:var(--sunk)}
+.wl li button[aria-current="true"]{background:var(--sunk);border-left-color:var(--brass)}
+.wl .nm{font-weight:700}
+.wl .cd{font-size:11.5px;color:var(--muted)}
+.wl .px{text-align:right;font-family:var(--f-num);font-weight:600}
+.wl .chg{text-align:right;font-family:var(--f-num);font-size:12px}
+.pill{display:inline-block;font-size:10.5px;padding:0 5px;border-radius:3px;margin-left:4px;font-weight:700;vertical-align:1px}
+.pill.lu{background:var(--up);color:#fff}.pill.ld{background:var(--down);color:#fff}.pill.hold{background:var(--brass-soft);color:var(--brass)}
+.idx{padding:10px 14px 12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+
+/* main */
+.main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.quote{padding:14px 16px 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.quote .nm{font-family:var(--f-display);font-size:22px;font-weight:900}
+.quote .bigpx{font-family:var(--f-num);font-size:28px;font-weight:600}
+.quote .sect{font-size:12px;color:var(--muted)}
+.chartbox{padding:0 10px 6px;position:relative}
+canvas{display:block;width:100%;height:220px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));border-top:1px solid var(--line)}
+.stat{padding:9px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.stat .lab{font-size:11.5px;color:var(--muted)}
+.stat .v{font-family:var(--f-num);font-weight:600;font-variant-numeric:tabular-nums}
+.desc{padding:10px 16px 14px;color:var(--muted);font-size:13px}
+
+/* order ticket */
+.ticket{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
+@media (max-width:560px){.ticket{grid-template-columns:minmax(0,1fr)}}
+.tk{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.tk + .tk{border-left:1px solid var(--line)}
+@media (max-width:560px){.tk + .tk{border-left:0;border-top:1px solid var(--line)}}
+.qty{display:flex;align-items:center;gap:6px}
+.qty input{width:90px;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--sunk);color:var(--ink);font-family:var(--f-num);font-size:15px;text-align:center}
+.qty .step{width:34px;height:34px;padding:0;border-radius:6px}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.quick .btn{padding:4px 10px;font-size:12px}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.row span:first-child{color:var(--muted)}
+.acts{display:flex;gap:8px}.acts .btn{flex:1;padding:10px}
+.hint{font-size:12px;color:var(--muted);min-height:1.5em}
+.pos{padding:4px 0}
+.pos table{width:100%;border-collapse:collapse;font-size:13px}
+.pos th{font-weight:500;color:var(--muted);text-align:right;padding:6px 10px;font-size:12px;border-bottom:1px solid var(--line)}
+.pos th:first-child,.pos td:first-child{text-align:left;padding-left:16px}
+.pos td{text-align:right;padding:7px 10px;font-family:var(--f-num);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line)}
+.pos td:first-child{font-family:var(--f-body);font-weight:500}
+.pos tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+.empty{padding:14px 16px;color:var(--muted);font-size:13px}
+
+/* side */
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.news{list-style:none;margin:0;padding:4px 0;max-height:430px;overflow-y:auto}
+.news li{padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px;display:grid;grid-template-columns:auto 1fr;gap:10px}
+.news li:last-child{border-bottom:0}
+.news .d{font-family:var(--f-num);font-size:11px;color:var(--muted);padding-top:2px;white-space:nowrap}
+.news li.sys{background:var(--sunk)}
+.news li.sys .body{color:var(--muted)}
+.news li.fresh{animation:flash 1.2s ease-out}
+@keyframes flash{from{background:var(--brass-soft)}to{background:transparent}}
+.ledger{padding:10px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.meter{height:6px;background:var(--sunk);border-radius:3px;overflow:hidden;border:1px solid var(--line)}
+.meter i{display:block;height:100%;background:var(--brass);transition:width .4s}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--sunk);border-radius:4px;padding:2px 8px;font-size:12.5px;cursor:pointer}
+.chip:hover{border-color:var(--brass)}
+.chip.new{border-color:var(--brass);background:var(--brass-soft);color:var(--brass);font-weight:700}
+.chip.locked{cursor:default;color:var(--muted);opacity:.55;letter-spacing:.2em}
+
+/* term link */
+.term{all:unset;cursor:pointer;color:inherit;font-weight:600;border-bottom:1.5px dotted var(--brass);padding:0 1px}
+.term:hover{background:var(--brass-soft);color:var(--brass)}
+.term:focus-visible{outline:2px solid var(--brass)}
+.lab .term{font-weight:500}
+
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(10,15,20,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);max-width:520px;width:100%;max-height:calc(100% - 32px);overflow-y:auto;padding:22px 22px 18px;display:flex;flex-direction:column;gap:12px}
+.card .eyebrow{font-size:11.5px;letter-spacing:.14em;color:var(--brass);font-weight:700}
+.card h3{font-family:var(--f-display);font-size:26px;margin:0;line-height:1.2;text-wrap:balance}
+.card .short{font-size:16px;font-weight:500;margin:0}
+.card p{margin:0}
+.card .ex{background:var(--sunk);border-left:3px solid var(--brass);padding:8px 12px;font-size:13px;color:var(--muted)}
+.card .foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;border:1px solid var(--line);background:var(--sunk);border-radius:6px;padding:10px 12px;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--brass)}
+.opt.right{border-color:var(--down);background:var(--down-soft)}
+.opt.wrong{border-color:var(--up);background:var(--up-soft)}
+.opt:disabled{cursor:default}
+.report{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.report div{background:var(--panel);padding:10px 12px;display:flex;flex-direction:column}
+.report .lab{font-size:12px;color:var(--muted)}
+.report .v{font-family:var(--f-num);font-size:18px;font-weight:600}
+.grade{font-family:var(--f-display);font-size:40px;font-weight:900;color:var(--brass);line-height:1}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:6px;font-size:13px;z-index:30;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>交易所<span>学徒</span></h1>
+      <p>30 个交易日，10 万元本金。读新闻、做交易，点亮每一个金融术语。</p>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><span class="lab">总资产</span><span class="val" id="kAsset">—</span></div>
+      <div class="kpi"><span class="lab"><button class="term" data-t="收益率">收益率</button></span><span class="val" id="kRet">—</span></div>
+      <div class="kpi"><span class="lab">可用现金</span><span class="val" id="kCash">—</span></div>
+      <div class="kpi"><span class="lab"><button class="term" data-t="仓位">仓位</button></span><span class="val" id="kPos">—</span></div>
+    </div>
+    <div class="daybox">
+      <span class="daycount">第 <b id="kDay">1</b> / 30 天</span>
+      <button class="btn primary" id="nextBtn">收盘 · 下一交易日 →</button>
+    </div>
+  </header>
+
+  <div class="tape" aria-live="polite"><span class="tag" id="tapeTag">今日要闻</span><span class="txt" id="tape"></span></div>
+
+  <div class="grid">
+    <section class="pane">
+      <h2>自选股 <small>点击查看</small></h2>
+      <ul class="wl" id="wl"></ul>
+      <div class="idx"><span>大盘<button class="term" data-t="指数">指数</button> <span id="regime"></span></span><span class="num" id="idxv"></span></div>
+    </section>
+
+    <div class="main">
+      <section class="pane">
+        <div class="quote">
+          <span class="nm" id="qName"></span>
+          <span class="sect" id="qSect"></span>
+          <span class="bigpx" id="qPx"></span>
+          <span class="num" id="qChg"></span>
+        </div>
+        <div class="chartbox"><canvas id="chart" aria-label="价格走势图"></canvas></div>
+        <div class="stats" id="stats"></div>
+        <div class="desc" id="qDesc"></div>
+      </section>
+
+      <section class="pane">
+        <h2>下单 <small>A股以 <button class="term" data-t="手">手</button> 为单位 · 1手 = 100股 · <button class="term" data-t="T+1">T+1</button></small></h2>
+        <div class="ticket">
+          <div class="tk">
+            <div class="qty">
+              <button class="btn step" id="qMinus" aria-label="减少一手">−</button>
+              <input id="qtyIn" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="手数">
+              <button class="btn step" id="qPlus" aria-label="增加一手">+</button>
+              <span style="color:var(--muted);font-size:13px">手</span>
+            </div>
+            <div class="quick">
+              <button class="btn" data-frac=".25">¼ 仓</button><button class="btn" data-frac=".5">½ 仓</button><button class="btn" data-frac="1">最大</button>
+            </div>
+            <div class="hint" id="tHint"></div>
+          </div>
+          <div class="tk">
+            <div class="row"><span>成交金额</span><span class="num" id="tAmt"></span></div>
+            <div class="row"><span><button class="term" data-t="佣金">佣金</button></span><span class="num" id="tFee"></span></div>
+            <div class="row"><span><button class="term" data-t="印花税">印花税</button>（仅卖出）</span><span class="num" id="tTax"></span></div>
+            <div class="row"><span>可卖 / 持有</span><span class="num" id="tAvail"></span></div>
+            <div class="acts"><button class="btn buy" id="buyBtn">买入</button><button class="btn sell" id="sellBtn">卖出</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pane">
+        <h2>我的持仓 <small>按 <button class="term" data-t="成本价">成本价</button> 计算 <button class="term" data-t="浮盈">浮盈</button>/<button class="term" data-t="浮亏">浮亏</button></small></h2>
+        <div class="pos scroll" id="pos"></div>
+      </section>
+    </div>
+
+    <aside class="side">
+      <section class="pane">
+        <h2>新闻与交易记录 <small>金色虚线 = 可点的术语</small></h2>
+        <ul class="news" id="news"></ul>
+      </section>
+      <section class="pane">
+        <h2>术语图鉴 <small id="lgCount"></small></h2>
+        <div class="ledger">
+          <div class="meter"><i id="lgBar" style="width:0"></i></div>
+          <div class="chips" id="lgChips"></div>
+          <button class="btn" id="resetBtn" style="align-self:flex-start;font-size:12px;padding:5px 10px">重新开局</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<div class="ov" id="ov" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- Glossary ---------- */
+const T = {
+ "股票":["公司所有权的一小份凭证","买入股票，你就成了这家公司的股东之一，可以分享公司的利润（如分红），股价则随市场买卖而波动。"],
+ "本金":["你用来投资的初始资金","本游戏的本金是 100,000 元，所有收益率都相对它来计算。"],
+ "手":["A股买卖的最小单位，1手 = 100股","在A股买入必须是100股的整数倍。股价10元时，买1手需要约1,000元。"],
+ "T+1":["当天买入的股票，下一个交易日才能卖出","A股实行T+1交收制度，用来抑制日内过度投机。今天买的股票，今天卖不掉。"],
+ "佣金":["券商按成交金额收取的手续费","本游戏按成交额 0.025% 收取，单笔最低 5 元，买入和卖出都要付。小额频繁交易时，最低5元会显著吃掉利润。"],
+ "印花税":["卖出股票时缴纳给国家的税","A股目前只在卖出时征收，按成交额的 0.05% 计算。"],
+ "市值":["股价 × 总股本，公司在市场上的总价值","例：股价10元、总股本10亿股，市值就是100亿元。"],
+ "市盈率":["股价 ÷ 每股收益（PE），赚1元利润要花多少钱买","PE=20 表示按当前利润，大约20年才能“回本”。PE高说明市场预期高增长，也可能意味着股价偏贵。"],
+ "市净率":["股价 ÷ 每股净资产（PB）","PB 低于 1 说明股价低于公司账面净资产，银行股、地产股常见。低PB不一定便宜，可能是市场担心资产质量。"],
+ "每股收益":["净利润 ÷ 总股本，简称 EPS","EPS 是计算市盈率的分母。财报超预期往往意味着 EPS 上调。"],
+ "涨停":["单日涨幅达到上限（主板 +10%）","触及涨停后价格不能再涨，通常说明买盘非常强烈。"],
+ "跌停":["单日跌幅达到下限（主板 −10%）","跌停时卖单堆积，现实中可能卖不出去，这是A股特有的风险。"],
+ "涨跌幅":["今日收盘价相比昨日收盘价的变化百分比","A股习惯用红色表示上涨、绿色表示下跌，和欧美市场正好相反。"],
+ "牛市":["市场整体持续上涨的阶段","牛市里大部分股票都在涨，但也容易让人过度乐观、忘记风险。"],
+ "熊市":["市场整体持续下跌的阶段","熊市中现金为王，降低仓位、控制回撤比追求收益更重要。"],
+ "指数":["一篮子股票价格的加权平均，反映整体行情","例如上证指数、沪深300。本游戏的“大盘指数”代表整个市场的走势。"],
+ "板块":["同一行业或主题的一组股票","同板块的股票往往一起涨跌，例如“新能源板块集体走强”。"],
+ "成本价":["你买入股票的平均价格（含手续费）","多次买入时会加权平均。卖出价高于成本价才算真正赚钱。"],
+ "浮盈":["持仓还没卖出时的账面盈利","浮盈只有在卖出后才变成“实现盈利”，股价回落它就会消失。"],
+ "浮亏":["持仓还没卖出时的账面亏损","浮亏不卖不算“真亏”这种想法很危险，它常让人一直扛到亏更多。"],
+ "仓位":["股票市值占总资产的比例","仓位 80% 表示八成资金在股票里，两成是现金。"],
+ "满仓":["几乎所有资金都买成了股票","满仓时收益和风险都被放大，也失去了逢低加仓的余地。"],
+ "空仓":["不持有任何股票，全部是现金","空仓不会亏钱，但也错过上涨。熊市中空仓有时是好策略。"],
+ "分散投资":["把钱分散到不同资产，降低单一风险","“不要把鸡蛋放在同一个篮子里。”持有不同板块的股票，可以避免一则利空让你损失惨重。"],
+ "止损":["亏损达到预设幅度时卖出，限制损失","常见做法：跌破成本价 8% 就卖出。止损是承认判断错误、保护本金的纪律。"],
+ "止盈":["盈利达到目标时卖出，锁定利润","例：涨了 20% 就卖出一半，让利润落袋为安。"],
+ "波动率":["价格变动的剧烈程度","波动率高的股票可能大涨也可能大跌。成长股的波动率通常高于蓝筹股。"],
+ "收益率":["盈利 ÷ 投入的本金","总资产从10万变成11万，收益率就是 +10%。"],
+ "最大回撤":["资产从最高点到之后最低点的最大跌幅","衡量你在这段时间里“最惨”的时候亏了多少。专业投资者非常看重这个数字。"],
+ "超额收益":["你的收益率减去大盘的收益率（Alpha）","大盘涨了 5%，你赚了 8%，超额收益就是 +3%。跑赢大盘才说明你的选择有价值。"],
+ "贝塔":["个股相对大盘的波动倍数（β）","β = 1.5 表示大盘涨 1% 时，它平均涨 1.5%；跌时也跌得更多。"],
+ "分红":["公司把一部分利润以现金分给股东","本游戏中持有股票时遇到分红，现金会直接打入你的账户。"],
+ "股息率":["每年每股分红 ÷ 股价","股息率 5% 相当于每投入 100 元，每年能领到约 5 元现金分红。"],
+ "加息":["央行提高利率，借钱变贵","加息通常对股市不利，尤其是负债高的地产公司；银行的息差有时会受益。"],
+ "降息":["央行降低利率，借钱变便宜","降息降低企业融资成本，往往是股市和地产板块的利好。"],
+ "通货膨胀":["物价普遍持续上涨，钱的购买力下降","温和通胀是正常的；通胀过高时，央行可能加息来降温。"],
+ "CPI":["居民消费价格指数，衡量通胀最常用的指标","CPI 同比上涨 3%，大致表示一篮子日常消费品比去年贵了 3%。"],
+ "财报":["上市公司定期公布的财务报告","A股公司按季度披露：一季报、半年报、三季报和年报。"],
+ "营收":["营业收入，公司卖产品和服务的总收入","营收增长说明生意在扩大，但不代表一定赚钱，还要看成本。"],
+ "净利润":["收入减去所有成本、费用和税之后剩下的钱","净利润是股东真正能分享的利润，直接决定每股收益。"],
+ "毛利率":["（营收 − 直接成本）÷ 营收","原材料涨价会压低毛利率，说明公司每卖一件东西赚得更少了。"],
+ "利好":["可能推动股价上涨的消息","例如业绩超预期、获得政策支持、降息等。"],
+ "利空":["可能导致股价下跌的消息","例如业绩下滑、监管处罚、债务违约传闻等。"],
+ "蓝筹股":["规模大、经营稳定、常分红的龙头公司","例如大型银行。波动小、估值低，适合求稳的投资者。"],
+ "成长股":["业绩增长快、估值较高的公司","例如科技公司。涨起来很猛，但遇到利空也跌得很狠。"],
+ "黑天鹅":["极难预测、影响巨大的意外事件","黑天鹅来临时几乎所有股票都会下跌，所以永远不要满仓赌一把。"],
+ "回购":["公司用自己的钱买回自家股票","回购减少了流通股数，通常传递“管理层认为股价被低估”的信号。"],
+ "流动性":["资产换成现金的难易程度；也指市场上资金的充裕程度","“流动性改善”意味着市场上可用来买股票的钱变多了。"],
+ "估值":["判断一家公司“值多少钱”","常用市盈率、市净率等指标来衡量估值高低。"],
+ "量化宽松":["央行大规模购买资产，向市场注入资金","钱变多了，资产价格往往上涨，被称为“放水”。"],
+ "成交量":["一段时间内成交的股票数量","放量上涨说明买盘积极；缩量说明市场观望情绪浓。"],
+ "北向资金":["通过沪深港通从香港流入A股的资金","常被视为外资的风向标，大额净买入通常提振市场情绪。"]
+};
+const TERM_NAMES = Object.keys(T);
+
+/* ---------- Stocks ---------- */
+const STOCKS0 = [
+ {id:"YF",name:"云帆科技",code:"600917",sector:"科技",type:"成长股",price:48.60,eps:0.81,bvps:6.2,shares:12,beta:1.45,vol:2.6,div:0,
+  desc:"云计算与AI芯片设计公司，营收高速增长，市场给出很高的估值。"},
+ {id:"WS",name:"稳盛银行",code:"601588",sector:"金融",type:"蓝筹股",price:6.85,eps:1.12,bvps:10.9,shares:300,beta:0.65,vol:0.9,div:0.35,
+  desc:"全国性股份制银行，利润稳定、每年分红，但增长缓慢。"},
+ {id:"LY",name:"绿源新能",code:"002931",sector:"新能源",type:"成长股",price:32.40,eps:1.08,bvps:9.5,shares:25,beta:1.3,vol:2.3,div:0.1,
+  desc:"光伏组件与储能电池制造商，受政策和原材料价格影响很大。"},
+ {id:"BW",name:"百味食品",code:"603276",sector:"消费",type:"蓝筹股",price:72.10,eps:2.90,bvps:18.0,shares:8,beta:0.8,vol:1.3,div:1.2,
+  desc:"调味品龙头，品牌稳固、现金流充足，被视为防御型消费股。"},
+ {id:"DF",name:"鼎峰地产",code:"000712",sector:"地产",type:"周期股",price:9.12,eps:0.52,bvps:11.4,shares:45,beta:1.1,vol:2.0,div:0.15,
+  desc:"区域性房地产开发商，负债率较高，对利率变化非常敏感。"}
+];
+
+/* ---------- Events ---------- */
+// m: market %, s: sector %, k: stock %, eps: multiplier, divid: stock paying dividend
+const EVENTS = [
+ {t:"央行宣布【降息】25个基点，市场【流动性】改善，地产【板块】领涨。",m:1.8,s:{地产:3,金融:-1}},
+ {t:"央行意外【加息】以抑制【通货膨胀】，市场普遍承压。",m:-2.2,s:{地产:-3.5,金融:1}},
+ {t:"最新【CPI】同比上涨3.1%，高于预期，【通货膨胀】压力加大。",m:-1.2,s:{消费:1.2}},
+ {t:"云帆科技发布【财报】：【营收】同比增长40%，【净利润】大超预期。",k:{YF:7},eps:{YF:1.25}},
+ {t:"云帆科技核心产品被曝安全漏洞，客户流失担忧加剧，属重大【利空】。",k:{YF:-8}},
+ {t:"稳盛银行公告每股派发现金【分红】0.35元，【股息率】超过5%。",k:{WS:1.5},divid:"WS"},
+ {t:"新能源补贴政策延续，新能源【板块】集体走强，绿源新能获【利好】。",s:{新能源:5}},
+ {t:"海外大型投行突然破产，【黑天鹅】事件冲击全球市场。",m:-5,s:{金融:-2}},
+ {t:"百味食品宣布斥资10亿元【回购】公司股份，彰显管理层信心。",k:{BW:4}},
+ {t:"鼎峰地产被传部分债务逾期，公司尚未回应，【利空】发酵。",k:{DF:-7}},
+ {t:"百味食品季度【财报】：【营收】下滑3%，【净利润】低于预期。",k:{BW:-5},eps:{BW:0.88}},
+ {t:"机构报告称A股整体【估值】处于历史低位，【蓝筹股】具备配置价值。",m:1,s:{金融:2,消费:1.5}},
+ {t:"央行开展大规模资产购买，类似【量化宽松】，资金涌入股市。",m:3},
+ {t:"监管层表态严控过度投机，高估值【成长股】集体回调。",s:{科技:-4,新能源:-3}},
+ {t:"多晶硅价格暴涨，绿源新能【毛利率】承压，机构下调盈利预测。",k:{LY:-4.5},eps:{LY:0.9}},
+ {t:"稳盛银行不良贷款率上升，股价【市净率】跌至0.6倍附近。",k:{WS:-3}},
+ {t:"今日无重大消息，市场交投清淡，【成交量】明显萎缩。",m:0},
+ {t:"【北向资金】单日净买入超120亿元，外资看好A股。",m:2,s:{消费:1.5}},
+ {t:"云帆科技被纳入沪深300【指数】成分股，被动资金将买入。",k:{YF:3.5}},
+ {t:"鼎峰地产获得银行授信200亿元，债务担忧缓解，【利好】。",k:{DF:6}},
+ {t:"绿源新能【财报】：储能订单翻倍，【净利润】同比增长65%。",k:{LY:6.5},eps:{LY:1.2}},
+ {t:"百味食品公告每股派发现金【分红】1.2元。",k:{BW:1},divid:"BW"},
+ {t:"多家地产公司销售数据回暖，地产【板块】反弹。",s:{地产:3.5}},
+ {t:"芯片出口限制升级，科技【板块】大幅波动。",s:{科技:-5}},
+];
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+const gauss = () => { let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+const r2 = x => Math.round(x*100)/100;
+const money = x => (x<0?"-":"")+"¥"+Math.abs(x).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct = (x,d=2) => (x>0?"+":"")+(x).toFixed(d)+"%";
+const cls = x => x>0.0001?"up":x<-0.0001?"down":"flat";
+const big = x => x>=10000?(x/10000).toFixed(2)+" 万亿":x.toFixed(1)+" 亿";
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rt = s => esc(s).replace(/【(.+?)】/g,(m,w)=>`<button class="term" data-t="${w}">${w}</button>`);
+const termsIn = s => [...String(s).matchAll(/【(.+?)】/g)].map(m=>m[1]);
+const COMM = 0.00025, MINC = 5, TAX = 0.0005, START = 100000, DAYS = 30;
+const fee = amt => amt>0?Math.max(MINC, r2(amt*COMM)):0;
+
+/* ---------- State ---------- */
+let S;
+function newGame(){
+  const stocks = STOCKS0.map(s=>{
+    const o = {...s, hist:[], ret:0};
+    let p = s.price; const h=[];
+    for(let i=0;i<24;i++){ h.unshift(r2(p)); p = p/(1+(gauss()*s.vol*0.7+0.05)/100); }
+    o.hist=h; o.price=h[h.length-1]; o.ret=(h[h.length-1]/h[h.length-2]-1)*100;
+    return o;
+  });
+  S = {day:1, cash:START, stocks, idx:3200, idxHist:[3200], idx0:3200, regime:{bull:Math.random()<.55,left:6+Math.floor(Math.random()*6)},
+    hold:{}, news:[], known:{}, fresh:{}, quiz:{right:0,total:0}, assets:[START], peak:START, mdd:0, sel:"YF",
+    pending:{m:0,s:{},k:{}}, used:[], flags:{}, over:false, seq:0};
+  pushNews("欢迎入职！你获得 100,000 元【本金】，可以在 5 只【股票】之间自由交易。每天先读新闻，再决定买卖。",1,"sys");
+  pushNews("小提示：A股红涨绿跌。每只股票的【涨跌幅】单日不超过 ±10%。点击任意金色虚线词语可以查看解释。",1,"sys");
+  setTape("市场开盘。先点开右侧新闻里的金色术语，再试着买入第一笔股票吧。","开盘");
+}
+
+/* ---------- Persistence ---------- */
+function save(){ try{ localStorage.setItem("xjs-apprentice-v1", JSON.stringify(S)); }catch(e){} }
+function load(){ try{ const s = localStorage.getItem("xjs-apprentice-v1"); return s?JSON.parse(s):null; }catch(e){ return null; } }
+
+/* ---------- News & terms ---------- */
+function pushNews(text, day, kind){
+  S.news.unshift({text, day, kind:kind||"", id:++S.seq});
+  termsIn(text).forEach(discover);
+}
+function discover(t){
+  if(!T[t] || S.known[t]) return;
+  S.known[t] = S.day; S.fresh[t] = true;
+  toast("解锁新术语：「"+t+"」");
+}
+function setTape(text, tag){ S.tape={text,tag:tag||"今日要闻"}; }
+
+/* ---------- Portfolio math ---------- */
+const stock = id => S.stocks.find(s=>s.id===id);
+function holdVal(){ return Object.entries(S.hold).reduce((a,[id,h])=>a+h.qty*stock(id).price,0); }
+function total(){ return S.cash + holdVal(); }
+function sellable(id){ const h=S.hold[id]; if(!h) return 0; return h.qty - (h.bDay===S.day?h.bToday:0); }
+
+/* ---------- Trading ---------- */
+function buy(id, lots){
+  const s=stock(id), sh=lots*100, amt=r2(sh*s.price), f=fee(amt);
+  if(lots<1) return say("至少买入 1 手（100 股）。");
+  if(amt+f > S.cash+1e-6) return say("现金不足：需要 "+money(amt+f)+"，可用 "+money(S.cash)+"。");
+  const h = S.hold[id] || (S.hold[id]={qty:0,cost:0,bDay:0,bToday:0});
+  h.cost += amt+f; h.qty += sh;
+  if(h.bDay!==S.day){h.bDay=S.day;h.bToday=0} h.bToday += sh;
+  S.cash = r2(S.cash-amt-f);
+  pushNews(`买入 ${s.name} ${lots}手（${sh}股）@ ${s.price.toFixed(2)}，含【佣金】${f.toFixed(2)}元。按【T+1】规则，下个交易日才能卖出。`,S.day,"sys");
+  afterTrade();
+}
+function sell(id, lots){
+  const s=stock(id), h=S.hold[id]; const can=sellable(id);
+  if(!h||h.qty===0) return say("你还没有持有 "+s.name+"。");
+  if(can===0) return say("【T+1】限制：今天买入的股票要到下一个交易日才能卖出。", true);
+  let sh = Math.min(lots*100, can);
+  const avg = h.cost/h.qty, amt=r2(sh*s.price), f=fee(amt), tax=r2(amt*TAX);
+  const pnl = amt-f-tax - avg*sh;
+  h.cost -= avg*sh; h.qty -= sh; if(h.bDay===S.day) h.bToday=Math.min(h.bToday,h.qty);
+  if(h.qty===0) delete S.hold[id];
+  S.cash = r2(S.cash+amt-f-tax);
+  pushNews(`卖出 ${s.name} ${sh}股 @ ${s.price.toFixed(2)}，扣除【佣金】${f.toFixed(2)}元、【印花税】${tax.toFixed(2)}元，实现${pnl>=0?"盈利":"亏损"} ${money(Math.abs(pnl))}。`,S.day,"sys");
+  if(pnl>0 && !S.flags.tp){ S.flags.tp=1; pushNews("落袋为安！在盈利时卖出锁定利润，叫做【止盈】。",S.day,"sys"); }
+  if(pnl<0 && !S.flags.sl){ S.flags.sl=1; pushNews("亏损时果断卖出、避免更大损失，叫做【止损】。它是交易纪律中最难也最重要的一条。",S.day,"sys"); }
+  afterTrade();
+}
+function afterTrade(){
+  const p = holdVal()/total();
+  if(p>0.95 && !S.flags.full){ S.flags.full=1; pushNews("你的资金几乎全部买成了股票，这叫【满仓】。收益和风险都被放大了。",S.day,"sys"); }
+  if(Object.keys(S.hold).length>=3 && !S.flags.div){ S.flags.div=1; pushNews("你同时持有了 3 只以上的股票，这是【分散投资】，能降低单一公司的风险。",S.day,"sys"); }
+  if(Object.keys(S.hold).length===0 && S.flags.everBought && !S.flags.empty){ S.flags.empty=1; pushNews("现在你手里只有现金，这叫【空仓】。",S.day,"sys"); }
+  if(Object.keys(S.hold).length) S.flags.everBought=1;
+  render(); save();
+}
+
+/* ---------- Day advance ---------- */
+function nextDay(){
+  if(S.over) return showEnd();
+  if(!S.flags.everBought && S.day===1){ /* allow, just nudge */ toast("今天没有交易，直接进入下一个交易日。"); }
+  // regime
+  S.regime.left--;
+  if(S.regime.left<=0){ S.regime.bull=!S.regime.bull; S.regime.left=5+Math.floor(Math.random()*7);
+    pushNews(S.regime.bull?"市场情绪转暖，连续上涨，分析师称【牛市】行情可能到来。":"市场连续走弱，悲观情绪蔓延，有人开始讨论【熊市】。",S.day+1,"sys"); }
+  // event
+  let pool = EVENTS.map((e,i)=>i).filter(i=>!S.used.slice(-8).includes(i));
+  const ei = pool[Math.floor(Math.random()*pool.length)]; S.used.push(ei);
+  const ev = EVENTS[ei];
+  S.day++; S.fresh={};
+  // market
+  const drift = S.regime.bull?0.28:-0.32;
+  const pm = S.pending, em = ev.m||0;
+  const mret = drift + gauss()*0.9 + em*0.65 + pm.m;
+  const npend = {m:em*0.3, s:{}, k:{}};
+  S.idx = r2(S.idx*(1+mret/100)); S.idxHist.push(S.idx);
+  const limits=[];
+  S.stocks.forEach(s=>{
+    const se = (ev.s&&ev.s[s.sector])||0, ke=(ev.k&&ev.k[s.id])||0;
+    let r = s.beta*mret + gauss()*s.vol + (se+ke)*0.7 + (pm.s[s.sector]||0) + (pm.k[s.id]||0);
+    if(se) npend.s[s.sector]=se*0.3; if(ke) npend.k[s.id]=ke*0.3;
+    r = Math.max(-10, Math.min(10, r));
+    const prev=s.price; s.price = Math.max(0.5, r2(prev*(1+r/100)));
+    s.ret = (s.price/prev-1)*100; s.hist.push(s.price);
+    if(s.ret>=9.95) limits.push([s,"涨停"]); if(s.ret<=-9.95) limits.push([s,"跌停"]);
+    if(ev.eps&&ev.eps[s.id]) s.eps = r2(s.eps*ev.eps[s.id]);
+  });
+  S.pending = npend;
+  pushNews(ev.t, S.day);
+  setTape(ev.t);
+  limits.forEach(([s,w])=>pushNews(`${s.name}今日${w==="涨停"?"大涨":"大跌"}10%，触及【${w}】！`,S.day,"sys"));
+  if(ev.divid){ const h=S.hold[ev.divid], s=stock(ev.divid);
+    if(h){ const cash=r2(h.qty*s.div); S.cash=r2(S.cash+cash); pushNews(`你持有 ${h.qty} 股${s.name}，收到【分红】${money(cash)}，已打入现金账户。`,S.day,"sys"); } }
+  // stop-loss hint
+  Object.entries(S.hold).forEach(([id,h])=>{ const s=stock(id), p=s.price*h.qty/h.cost-1;
+    if(p<-0.08 && !S.flags["sl"+id]){ S.flags["sl"+id]=1; pushNews(`${s.name}的【浮亏】已超过 8%。很多交易者会在这里执行【止损】。`,S.day,"sys"); }
+    if(p>0.12 && !S.flags["fp"+id]){ S.flags["fp"+id]=1; pushNews(`${s.name}的【浮盈】已超过 12%，要不要考虑【止盈】？`,S.day,"sys"); }
+  });
+  // metrics
+  const a=total(); S.assets.push(a); S.peak=Math.max(S.peak,a); S.mdd=Math.max(S.mdd,(S.peak-a)/S.peak);
+  if(S.mdd>0.05 && !S.flags.mdd){ S.flags.mdd=1; pushNews(`你的账户已从最高点回落 ${(S.mdd*100).toFixed(1)}%，这个数字叫【最大回撤】。`,S.day,"sys"); }
+  if(S.day===8) pushNews("小知识：不同股票对大盘的敏感程度不同，用【贝塔】衡量。云帆科技 β≈1.45，稳盛银行 β≈0.65。",S.day,"sys");
+  if(S.day===15) pushNews("过半了！把你的【收益率】和大盘对比，差值就是你的【超额收益】。",S.day,"sys");
+  if(S.day>=DAYS) S.over=true;
+  render(); save();
+  if(S.day%6===0 && !S.over) setTimeout(showQuiz, 250);
+  else if(S.over) setTimeout(showEnd, 300);
+}
+
+/* ---------- Rendering ---------- */
+function render(){
+  const a = total(), ret=(a/START-1)*100, hv=holdVal();
+  $("kAsset").textContent = money(a);
+  $("kRet").textContent = pct(ret); $("kRet").className="val "+cls(ret);
+  $("kCash").textContent = money(S.cash);
+  $("kPos").textContent = (hv/a*100).toFixed(0)+"%";
+  $("kDay").textContent = S.day;
+  $("nextBtn").textContent = S.over?"查看结算报告 →":(S.day===DAYS-1?"收盘 · 最后一天 →":"收盘 · 下一交易日 →");
+  $("tape").innerHTML = rt(S.tape.text); $("tapeTag").textContent=S.tape.tag;
+  // watchlist
+  $("wl").innerHTML = S.stocks.map(s=>{
+    const lim = s.ret>=9.95?'<span class="pill lu">涨停</span>':s.ret<=-9.95?'<span class="pill ld">跌停</span>':'';
+    const hd = S.hold[s.id]?'<span class="pill hold">持</span>':'';
+    return `<li><button data-sel="${s.id}" aria-current="${s.id===S.sel}"><span class="nm">${s.name}${lim}${hd}</span><span class="px ${cls(s.ret)}">${s.price.toFixed(2)}</span><span class="cd num">${s.code} · ${s.sector}</span><span class="chg ${cls(s.ret)}">${pct(s.ret)}</span></button></li>`;
+  }).join("");
+  const ir = (S.idx/S.idx0-1)*100;
+  $("idxv").innerHTML = `${S.idx.toFixed(2)} <span class="${cls(ir)}">${pct(ir)}</span>`;
+  $("regime").innerHTML = S.regime.bull?'<span class="pill lu">偏强</span>':'<span class="pill ld">偏弱</span>';
+  // quote
+  const s = stock(S.sel);
+  $("qName").textContent = s.name;
+  $("qSect").innerHTML = `${s.code} · <button class="term" data-t="板块">${s.sector}板块</button> · <button class="term" data-t="${s.type==="周期股"?"贝塔":s.type}">${s.type}</button>`;
+  $("qPx").textContent = s.price.toFixed(2); $("qPx").className="bigpx "+cls(s.ret);
+  $("qChg").innerHTML = `<span class="${cls(s.ret)}">${pct(s.ret)}</span>`;
+  const pe = s.price/s.eps, pb=s.price/s.bvps, dy = s.div/s.price*100;
+  const st = [["市值",big(s.price*s.shares)],["市盈率",pe.toFixed(1)+"×"],["市净率",pb.toFixed(2)+"×"],["每股收益",s.eps.toFixed(2)],
+    ["股息率",dy.toFixed(2)+"%"],["贝塔",s.beta.toFixed(2)],["波动率",s.vol.toFixed(1)+"%/日"]];
+  $("stats").innerHTML = st.map(([k,v])=>`<div class="stat"><span class="lab"><button class="term" data-t="${k}">${k}</button></span><span class="v">${v}</span></div>`).join("");
+  $("qDesc").textContent = s.desc;
+  drawChart();
+  // ticket
+  updTicket();
+  // positions
+  const rows = Object.entries(S.hold);
+  $("pos").innerHTML = rows.length? `<table><thead><tr><th>股票</th><th>持股</th><th>成本价</th><th>现价</th><th>市值</th><th>浮动盈亏</th></tr></thead><tbody>${
+    rows.map(([id,h])=>{const s=stock(id),avg=h.cost/h.qty,mv=s.price*h.qty,pl=mv-h.cost,pp=pl/h.cost*100;
+      return `<tr><td>${s.name}</td><td>${h.qty}</td><td>${avg.toFixed(3)}</td><td>${s.price.toFixed(2)}</td><td>${money(mv)}</td><td class="${cls(pl)}">${money(pl)}<br><small>${pct(pp)}</small></td></tr>`}).join("")
+  }</tbody></table>` : `<div class="empty">目前是空仓。选一只股票，在上方下单买入第一手吧。</div>`;
+  // news
+  $("news").innerHTML = S.news.slice(0,60).map((n,i)=>`<li class="${n.kind}${n.id>(S.lastSeen||0)?" fresh":""}"><span class="d">D${n.day}</span><span class="body">${rt(n.text)}</span></li>`).join("");
+  S.lastSeen = S.seq;
+  // ledger
+  const k = TERM_NAMES.filter(t=>S.known[t]);
+  $("lgCount").textContent = `已解锁 ${k.length} / ${TERM_NAMES.length}`;
+  $("lgBar").style.width = (k.length/TERM_NAMES.length*100)+"%";
+  const order = k.sort((a,b)=>S.known[b]-S.known[a]);
+  $("lgChips").innerHTML = order.map(t=>`<button class="chip${S.fresh[t]?" new":""}" data-t="${t}">${t}</button>`).join("")
+    + Array.from({length:Math.min(6,TERM_NAMES.length-k.length)},()=>'<span class="chip locked">？？</span>').join("");
+}
+function lots(){ const v=Math.floor(+$("qtyIn").value||0); return Math.max(0,v); }
+function updTicket(){
+  const s=stock(S.sel), n=lots(), amt=n*100*s.price, f=fee(amt), tax=r2(amt*TAX);
+  $("tAmt").textContent = money(amt); $("tFee").textContent = money(f); $("tTax").textContent=money(tax);
+  const h=S.hold[s.id]; $("tAvail").textContent = `${sellable(s.id)} / ${h?h.qty:0} 股`;
+  const maxBuy = Math.floor((S.cash-MINC)/(s.price*100*(1+COMM)));
+  $("tHint").textContent = `按现价最多可买 ${Math.max(0,maxBuy)} 手（约 ${money(Math.max(0,maxBuy)*100*s.price)}）`;
+  $("buyBtn").disabled = n<1 || S.over; $("sellBtn").disabled = n<1 || !h || S.over;
+}
+
+/* ---------- Chart ---------- */
+function drawChart(){
+  const c=$("chart"), s=stock(S.sel); const dpr=window.devicePixelRatio||1;
+  const W=c.clientWidth, H=c.clientHeight; if(!W) return;
+  c.width=W*dpr; c.height=H*dpr; const g=c.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const cs=getComputedStyle(document.documentElement), col=n=>cs.getPropertyValue(n).trim();
+  const data=s.hist, h=S.hold[s.id], avg=h?h.cost/h.qty:null;
+  let lo=Math.min(...data), hi=Math.max(...data); if(avg){lo=Math.min(lo,avg);hi=Math.max(hi,avg)}
+  const pad=(hi-lo)*0.12||1; lo-=pad; hi+=pad;
+  const L=6,R=52,Tp=12,B=22, x=i=>L+(W-L-R)*i/(data.length-1), y=v=>Tp+(H-Tp-B)*(1-(v-lo)/(hi-lo));
+  g.font="11px "+col("--f-num"); g.fillStyle=col("--muted"); g.strokeStyle=col("--line"); g.lineWidth=1; g.textBaseline="middle";
+  for(let i=0;i<=4;i++){ const v=lo+(hi-lo)*i/4, yy=Math.round(y(v))+.5; g.beginPath(); g.moveTo(L,yy); g.lineTo(W-R,yy); g.stroke(); g.fillText(v.toFixed(2),W-R+6,yy); }
+  // day markers
+  const pre=data.length-S.day; g.textBaseline="alphabetic";
+  if(pre>0){ const xx=Math.round(x(pre))+.5; g.setLineDash([3,3]); g.beginPath(); g.moveTo(xx,Tp); g.lineTo(xx,H-B); g.stroke(); g.setLineDash([]); g.fillText("D1",xx+4,H-6); }
+  g.fillText("D"+S.day, W-R-22, H-6);
+  const first=data[0], last=data[data.length-1], ccol= last>=data[Math.max(0,pre-1)]?col("--up"):col("--down");
+  // area
+  const grd=g.createLinearGradient(0,Tp,0,H-B); grd.addColorStop(0,ccol+"33"); grd.addColorStop(1,ccol+"00");
+  g.beginPath(); data.forEach((v,i)=>i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v))); g.lineTo(x(data.length-1),H-B); g.lineTo(x(0),H-B); g.closePath();
+  g.fillStyle=ccol.startsWith("#")?grd:ccol; g.globalAlpha=ccol.startsWith("#")?1:.15; g.fill(); g.globalAlpha=1;
+  g.beginPath(); data.forEach((v,i)=>i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v))); g.strokeStyle=ccol; g.lineWidth=2; g.lineJoin="round"; g.stroke();
+  g.beginPath(); g.arc(x(data.length-1),y(last),3.5,0,7); g.fillStyle=ccol; g.fill();
+  if(avg){ const yy=Math.round(y(avg))+.5; g.strokeStyle=col("--brass"); g.setLineDash([5,4]); g.lineWidth=1.2; g.beginPath(); g.moveTo(L,yy); g.lineTo(W-R,yy); g.stroke(); g.setLineDash([]);
+    g.fillStyle=col("--brass"); g.textBaseline="bottom"; g.fillText("成本 "+avg.toFixed(2),L+4,yy-3); }
+}
+
+/* ---------- Modals ---------- */
+function openCard(html){ $("card").innerHTML=html; $("ov").hidden=false; const b=$("card").querySelector("button"); b&&b.focus(); }
+function closeCard(){ $("ov").hidden=true; }
+function showTerm(t){
+  if(!T[t]) return;
+  const wasNew = !S.known[t]; discover(t); delete S.fresh[t];
+  openCard(`<span class="eyebrow">${wasNew?"新术语 · 已收入图鉴":"术语图鉴"}</span><h3>${esc(t)}</h3><p class="short">${esc(T[t][0])}</p><p class="ex">${esc(T[t][1])}</p><div class="foot"><button class="btn primary" data-close>明白了</button></div>`);
+  render(); save();
+}
+function showQuiz(){
+  let pool = TERM_NAMES.filter(t=>S.known[t]); if(pool.length<4) pool=TERM_NAMES.slice();
+  const ans = pool[Math.floor(Math.random()*pool.length)];
+  const others = TERM_NAMES.filter(t=>t!==ans).sort(()=>Math.random()-.5).slice(0,3);
+  const opts = [ans,...others].sort(()=>Math.random()-.5);
+  S.qz={ans};
+  openCard(`<span class="eyebrow">周末小测 · 第 ${S.day/6} 周</span><h3>「${esc(T[ans][0])}」说的是哪个术语？</h3>
+    <div class="opts">${opts.map(o=>`<button class="opt" data-ans="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+    <p class="hint" id="qzRes"></p><div class="foot"><button class="btn primary" data-close id="qzClose" hidden>继续交易</button></div>`);
+}
+function answer(btn){
+  const pick=btn.dataset.ans, ans=S.qz.ans, ok=pick===ans;
+  $("card").querySelectorAll(".opt").forEach(b=>{ b.disabled=true; if(b.dataset.ans===ans) b.classList.add("right"); else if(b===btn) b.classList.add("wrong"); });
+  S.quiz.total++; if(ok) S.quiz.right++;
+  discover(ans);
+  $("qzRes").innerHTML = ok?`回答正确！金融素养 +1。${esc(T[ans][1])}`:`正确答案是「${esc(ans)}」。${esc(T[ans][1])}`;
+  $("qzClose").hidden=false; $("qzClose").focus(); save();
+}
+function showEnd(){
+  S.over=true;
+  const a=total(), ret=(a/START-1)*100, ir=(S.idx/S.idx0-1)*100, alpha=ret-ir;
+  ["收益率","最大回撤","超额收益"].forEach(discover);
+  const kn=TERM_NAMES.filter(t=>S.known[t]).length, kp=kn/TERM_NAMES.length;
+  const qz=S.quiz.total?S.quiz.right/S.quiz.total:0;
+  const score = Math.max(0,Math.min(40, 20+alpha*2)) + kp*40 + qz*20 - Math.min(10,S.mdd*100/2);
+  const grade = score>=80?"首席交易员":score>=65?"资深分析师":score>=50?"合格交易员":score>=35?"见习交易员":"实习生";
+  openCard(`<span class="eyebrow">第 ${S.day} 个交易日 · 结算报告</span>
+   <h3>你的评级</h3><div class="grade">${grade}</div><p style="color:var(--muted)">综合得分 ${score.toFixed(0)} / 100（收益表现 40 + 术语掌握 40 + 测验 20，回撤过大会扣分）</p>
+   <div class="report">
+     <div><span class="lab">最终总资产</span><span class="v">${money(a)}</span></div>
+     <div><span class="lab"><button class="term" data-t="收益率">收益率</button></span><span class="v ${cls(ret)}">${pct(ret)}</span></div>
+     <div><span class="lab">大盘<button class="term" data-t="指数">指数</button></span><span class="v ${cls(ir)}">${pct(ir)}</span></div>
+     <div><span class="lab"><button class="term" data-t="超额收益">超额收益</button></span><span class="v ${cls(alpha)}">${pct(alpha)}</span></div>
+     <div><span class="lab"><button class="term" data-t="最大回撤">最大回撤</button></span><span class="v">${(S.mdd*100).toFixed(2)}%</span></div>
+     <div><span class="lab">术语 / 测验</span><span class="v">${kn}/${TERM_NAMES.length} · ${S.quiz.right}/${S.quiz.total}</span></div>
+   </div>
+   <p style="font-size:13px;color:var(--muted)">${kn<TERM_NAMES.length?`还有 ${TERM_NAMES.length-kn} 个术语没有解锁。多尝试不同操作（分红、止损、分散投资……），新闻也每局不同。`:"你已集齐全部术语！"}</p>
+   <div class="foot"><button class="btn" data-close>查看盘面</button><button class="btn primary" data-restart>再来一局</button></div>`);
+  render(); save();
+}
+
+/* ---------- Toast ---------- */
+let tt; function toast(m){ const el=$("toast"); el.textContent=m; el.hidden=false; clearTimeout(tt); tt=setTimeout(()=>el.hidden=true,2200); }
+function say(m, withTerms){ if(withTerms){ termsIn(m).forEach(discover); } toast(m.replace(/[【】]/g,"")); render(); }
+
+/* ---------- Events ---------- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-t]"); if(t){ e.preventDefault(); showTerm(t.dataset.t); return; }
+  const sel=e.target.closest("[data-sel]"); if(sel){ S.sel=sel.dataset.sel; render(); save(); return; }
+  const fr=e.target.closest("[data-frac]"); if(fr){ const s=stock(S.sel), f=+fr.dataset.frac;
+    const budget = f===1? S.cash : total()*f; const n=Math.floor((Math.min(budget,S.cash)-MINC)/(s.price*100*(1+COMM)));
+    $("qtyIn").value=Math.max(1,n); updTicket(); return; }
+  if(e.target.closest("[data-close]")){ closeCard(); return; }
+  if(e.target.closest("[data-restart]")){ closeCard(); newGame(); render(); save(); return; }
+  const op=e.target.closest(".opt"); if(op&&!op.disabled){ answer(op); return; }
+  if(e.target===$("ov") && !$("card").querySelector(".opt:not(:disabled)")) closeCard();
+});
+$("nextBtn").onclick=nextDay;
+$("buyBtn").onclick=()=>buy(S.sel,lots());
+$("sellBtn").onclick=()=>sell(S.sel,lots());
+$("qPlus").onclick=()=>{$("qtyIn").value=lots()+1;updTicket()};
+$("qMinus").onclick=()=>{$("qtyIn").value=Math.max(1,lots()-1);updTicket()};
+$("qtyIn").oninput=updTicket;
+$("resetBtn").onclick=()=>openCard(`<span class="eyebrow">重新开局</span><h3>放弃当前进度，重新开始？</h3><p>账户、持仓和术语图鉴都会清空。</p><div class="foot"><button class="btn" data-close>取消</button><button class="btn primary" data-restart>重新开始</button></div>`);
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("ov").hidden && !$("card").querySelector(".opt:not(:disabled)")) closeCard(); });
+window.addEventListener("resize",drawChart);
+try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",drawChart); new MutationObserver(drawChart).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]}); }catch(e){}
+
+/* ---------- Boot ---------- */
+function start(data){
+  S = (data && data.S) || load();
+  if(!S || !S.stocks) newGame();
+  render();
+  if(document.fonts) document.fonts.ready.then(drawChart);
+}
+window.claude?.hot?.snapshot?.(()=>({S}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+</body></html>

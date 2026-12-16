@@ -1,0 +1,471 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>小小理财家</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: a sunny street scene (the stand) on the left, a stack of cards on the right that appear one by one as concepts are learned. Single bright summer look on purpose. */
+:root{
+  --sky:#DFF2FA; --paper:#FFFFFF; --ink:#22314A; --soft:#5F6E84; --line:#CFE3EC;
+  --lemon:#FFD23F; --lemon-soft:#FFF4C9; --leaf:#2E9E5E; --leaf-soft:#DDF3E5; --berry:#D9483B; --berry-soft:#FCE3E0; --wood:#B97A3F;
+  --f-display:"ZCOOL KuaiLe","Yuanti SC","PingFang SC",sans-serif;
+  --f-body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--sky);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:16px;padding-block:14px 40px;display:flex;flex-direction:column;gap:16px}
+
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+header h1{font-family:var(--f-display);font-weight:400;font-size:clamp(28px,5vw,40px);margin:0;line-height:1.1}
+.lvl{background:var(--ink);color:var(--lemon);border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
+.daydots{display:flex;gap:6px;margin-left:auto;align-items:center;font-size:14px;color:var(--soft)}
+.daydots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);background:var(--paper)}
+.daydots i.done{background:var(--lemon)} .daydots i.now{background:var(--ink)}
+
+.game{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+
+/* stage */
+.stage{position:relative;border-radius:20px;overflow:hidden;border:3px solid var(--ink);background:var(--paper);aspect-ratio:4/3;max-width:100%}
+.stage svg{display:block;width:100%;height:100%}
+.walker{position:absolute;bottom:13%;left:-12%;width:9%;transition:left 0.9s ease-in-out;z-index:2}
+.walker svg{width:100%;height:auto;overflow:visible}
+.bubble{position:absolute;bottom:105%;left:50%;transform:translateX(-50%);background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:2px 8px;font-size:clamp(11px,1.6vw,14px);font-weight:700;white-space:nowrap}
+.bubble.yes{background:var(--leaf-soft);color:var(--leaf)} .bubble.no{background:var(--berry-soft);color:var(--berry)}
+.counter{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.92);border:2px solid var(--ink);border-radius:12px;padding:4px 12px;font-weight:700;font-size:14px;z-index:3}
+
+/* side */
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.guide{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start}
+.pig{width:64px;height:64px}
+.say{background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:12px 16px;position:relative;font-size:16.5px;min-width:0}
+.say::before{content:"";position:absolute;left:-12px;top:20px;border:9px solid transparent;border-right-color:var(--ink)}
+.say p{margin:0} .say p + p{margin-top:6px}
+.say b{background:var(--lemon-soft);padding:0 3px;border-radius:4px}
+.say .row{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.9);opacity:.3}to{transform:none;opacity:1}}
+.card h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:22px;display:flex;align-items:center;gap:8px}
+.card h2 .tag{font-family:var(--f-body);font-size:12px;font-weight:700;background:var(--lemon);border-radius:999px;padding:1px 9px}
+.money{font-family:var(--f-display);font-size:44px;line-height:1}
+.money small{font-size:20px}
+.goal{font-size:14px;color:var(--soft)}
+.bar{height:14px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--paper)}
+.bar i{display:block;height:100%;background:var(--lemon);transition:width .6s}
+
+.btn{border:3px solid var(--ink);background:var(--paper);border-radius:14px;padding:8px 16px;font-weight:700;cursor:pointer;box-shadow:0 3px 0 var(--ink);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.btn.go{background:var(--lemon)}
+.btn.big{font-size:18px;padding:10px 20px}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper .n{font-family:var(--f-display);font-size:38px;min-width:2ch;text-align:center;line-height:1}
+.stepper .btn{width:46px;height:46px;padding:0;font-size:24px}
+.eq{background:var(--lemon-soft);border-radius:12px;padding:8px 12px;font-size:17px;font-weight:500}
+.eq b{font-family:var(--f-display);font-weight:400;font-size:22px}
+.eq.good{background:var(--leaf-soft)} .eq.bad{background:var(--berry-soft)}
+.term{all:unset;cursor:pointer;font-weight:900;border-bottom:3px solid var(--lemon)}
+.term:hover{background:var(--lemon-soft)}
+.term:focus-visible{outline:3px solid var(--ink)}
+input[type=range]{width:100%;accent-color:var(--ink);height:28px}
+.price{font-family:var(--f-display);font-size:44px;line-height:1}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--soft)}
+.weather{display:flex;align-items:center;gap:14px}
+.weather svg{width:58px;height:58px;flex:none}
+.weather .wt{font-family:var(--f-display);font-size:26px;line-height:1.1}
+.weather p{margin:0;font-size:14px;color:var(--soft)}
+.sumgrid{display:flex;flex-direction:column;gap:8px}
+.hist{display:flex;gap:6px;flex-wrap:wrap}
+.hist span{border:2px solid var(--ink);border-radius:10px;padding:1px 9px;font-size:13px;font-weight:700}
+.hist .p{background:var(--leaf-soft);color:var(--leaf)} .hist .m{background:var(--berry-soft);color:var(--berry)}
+
+/* notebook */
+.book{background:var(--paper);border:3px dashed var(--ink);border-radius:18px;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.book h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--ink);border-radius:12px;padding:3px 12px;font-weight:700;background:var(--lemon);cursor:pointer}
+.chip.lock{background:var(--paper);color:var(--soft);border-style:dashed;cursor:default;letter-spacing:.2em}
+
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(34,49,74,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.mc{background:var(--paper);border:4px solid var(--ink);border-radius:24px;max-width:460px;width:100%;max-height:calc(100% - 32px);overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:12px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+.mc .eyebrow{align-self:flex-start;background:var(--lemon);border:2px solid var(--ink);border-radius:999px;padding:2px 12px;font-weight:900;font-size:13px}
+.mc h3{margin:0;font-family:var(--f-display);font-weight:400;font-size:46px;line-height:1.1}
+.mc .simple{font-size:19px;font-weight:700;margin:0}
+.mc .ex{background:var(--lemon-soft);border-radius:12px;padding:10px 14px;margin:0}
+.mc .foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;border:3px solid var(--ink);border-radius:14px;background:var(--paper);padding:10px 14px;font-weight:700;cursor:pointer}
+.opt.right{background:var(--leaf-soft);border-color:var(--leaf)} .opt.wrong{background:var(--berry-soft);border-color:var(--berry)}
+.opt:disabled{cursor:default}
+.stars{font-family:var(--f-display);font-size:40px;color:var(--wood);letter-spacing:.1em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>小小理财家</h1>
+    <span class="lvl">第 1 关 · 柠檬水小摊</span>
+    <div class="daydots" id="dots"></div>
+  </header>
+
+  <div class="game">
+    <div class="stage" id="stage">
+      <svg viewBox="0 0 400 300" aria-label="柠檬水小摊">
+        <defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ED8F0" id="sk1"/><stop offset="1" stop-color="#E8F7FC" id="sk2"/></linearGradient></defs>
+        <rect width="400" height="300" fill="url(#skyg)"/>
+        <g id="sun"><circle cx="340" cy="52" r="26" fill="#FFD23F" stroke="#22314A" stroke-width="3"/></g>
+        <g id="cloud" opacity="0"><ellipse cx="300" cy="58" rx="46" ry="20" fill="#FFFFFF" stroke="#22314A" stroke-width="3"/><ellipse cx="330" cy="48" rx="28" ry="18" fill="#FFFFFF" stroke="#22314A" stroke-width="3"/></g>
+        <g id="rain" opacity="0" stroke="#5F8FB0" stroke-width="3" stroke-linecap="round">
+          <line x1="40" y1="30" x2="34" y2="46"/><line x1="110" y1="60" x2="104" y2="76"/><line x1="180" y1="24" x2="174" y2="40"/><line x1="250" y1="70" x2="244" y2="86"/><line x1="320" y1="96" x2="314" y2="112"/><line x1="70" y1="110" x2="64" y2="126"/><line x1="370" y1="40" x2="364" y2="56"/>
+        </g>
+        <!-- buildings -->
+        <rect x="0" y="120" width="70" height="140" fill="#F3E3C8" stroke="#22314A" stroke-width="3"/>
+        <rect x="14" y="140" width="16" height="18" fill="#BFE3F2" stroke="#22314A" stroke-width="2"/><rect x="40" y="140" width="16" height="18" fill="#BFE3F2" stroke="#22314A" stroke-width="2"/>
+        <rect x="14" y="176" width="16" height="18" fill="#BFE3F2" stroke="#22314A" stroke-width="2"/><rect x="40" y="176" width="16" height="18" fill="#BFE3F2" stroke="#22314A" stroke-width="2"/>
+        <rect x="340" y="140" width="60" height="120" fill="#E6D5F0" stroke="#22314A" stroke-width="3"/>
+        <rect x="354" y="160" width="14" height="16" fill="#BFE3F2" stroke="#22314A" stroke-width="2"/><rect x="376" y="160" width="14" height="16" fill="#BFE3F2" stroke="#22314A" stroke-width="2"/>
+        <!-- tree -->
+        <rect x="88" y="180" width="10" height="80" fill="#B97A3F" stroke="#22314A" stroke-width="3"/>
+        <circle cx="93" cy="168" r="30" fill="#7CCB8F" stroke="#22314A" stroke-width="3"/>
+        <!-- ground -->
+        <rect x="0" y="258" width="400" height="42" fill="#C9C2B5" stroke="#22314A" stroke-width="3"/>
+        <line x1="0" y1="272" x2="400" y2="272" stroke="#B5AD9F" stroke-width="2" stroke-dasharray="14 10"/>
+        <!-- stand -->
+        <g id="stand">
+          <rect x="176" y="118" width="6" height="88" fill="#B97A3F" stroke="#22314A" stroke-width="2"/>
+          <rect x="300" y="118" width="6" height="88" fill="#B97A3F" stroke="#22314A" stroke-width="2"/>
+          <path d="M166 120 L316 120 L304 92 L178 92 Z" fill="#FFFFFF" stroke="#22314A" stroke-width="3"/>
+          <path d="M178 92 L196 92 L190 120 L166 120 Z M214 92 L232 92 L230 120 L210 120 Z M250 92 L268 92 L272 120 L252 120 Z M286 92 L304 92 L316 120 L294 120 Z" fill="#FFD23F" stroke="#22314A" stroke-width="2"/>
+          <path d="M166 120 q12 12 25 0 q12 12 25 0 q12 12 25 0 q12 12 25 0 q12 12 25 0 q12 12 25 0" fill="#FFD23F" stroke="#22314A" stroke-width="2"/>
+          <rect x="168" y="200" width="146" height="58" fill="#E7B47C" stroke="#22314A" stroke-width="3"/>
+          <line x1="168" y1="219" x2="314" y2="219" stroke="#B97A3F" stroke-width="2"/><line x1="168" y1="238" x2="314" y2="238" stroke="#B97A3F" stroke-width="2"/>
+          <rect x="160" y="194" width="162" height="10" fill="#B97A3F" stroke="#22314A" stroke-width="3"/>
+          <rect x="196" y="212" width="90" height="32" rx="6" fill="#FFFFFF" stroke="#22314A" stroke-width="3"/>
+          <text x="241" y="234" text-anchor="middle" font-family="ZCOOL KuaiLe, sans-serif" font-size="17" fill="#22314A" id="sign">柠檬水</text>
+          <g id="cups"></g>
+          <!-- jug -->
+          <path d="M276 160 h22 v34 h-22 z" fill="#FFF4C9" stroke="#22314A" stroke-width="3"/>
+          <path d="M298 168 q10 0 10 9 q0 9 -10 9" fill="none" stroke="#22314A" stroke-width="3"/>
+          <circle cx="287" cy="176" r="5" fill="#FFD23F" stroke="#22314A" stroke-width="2"/>
+        </g>
+      </svg>
+      <div class="counter" id="stageCount">准备开店</div>
+    </div>
+
+    <div class="side">
+      <div class="guide">
+        <svg class="pig" viewBox="0 0 64 64" aria-label="小猪存存">
+          <ellipse cx="32" cy="36" rx="26" ry="22" fill="#F7B6C2" stroke="#22314A" stroke-width="3"/>
+          <path d="M14 18 l6 10 l-10 2 z M50 18 l-6 10 l10 2 z" fill="#F7B6C2" stroke="#22314A" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="24" y="15" width="16" height="4" rx="2" fill="#22314A"/>
+          <ellipse cx="32" cy="42" rx="10" ry="7" fill="#F49AAB" stroke="#22314A" stroke-width="3"/>
+          <circle cx="28.5" cy="42" r="1.8" fill="#22314A"/><circle cx="35.5" cy="42" r="1.8" fill="#22314A"/>
+          <circle cx="22" cy="32" r="2.6" fill="#22314A"/><circle cx="42" cy="32" r="2.6" fill="#22314A"/>
+        </svg>
+        <div class="say" id="say" aria-live="polite"></div>
+      </div>
+
+      <section class="card" id="cWallet" hidden>
+        <h2>我的钱包</h2>
+        <div class="money" id="money"></div>
+        <div id="goalBox" hidden>
+          <div class="goal" id="goalTxt"></div>
+          <div class="bar"><i id="goalBar"></i></div>
+        </div>
+        <div class="hist" id="hist"></div>
+      </section>
+
+      <section class="card" id="cWeather" hidden>
+        <h2>今天的天气 <span class="tag">影响 <button class="term" data-t="需求">需求</button></span></h2>
+        <div class="weather" id="weather"></div>
+      </section>
+
+      <section class="card" id="cBuy" hidden>
+        <h2>买材料 <span class="tag">每杯 <button class="term" data-t="成本">成本</button> 2 元</span></h2>
+        <div class="stepper">
+          <button class="btn" id="bMinus" aria-label="少做一杯">−</button>
+          <span class="n" id="bN">6</span>
+          <button class="btn" id="bPlus" aria-label="多做一杯">+</button>
+          <span>杯</span>
+        </div>
+        <div class="eq" id="bEq"></div>
+        <button class="btn go big" id="bOk">买好了！</button>
+      </section>
+
+      <section class="card" id="cPrice" hidden>
+        <h2>定价格 <span class="tag"><button class="term" data-t="售价">售价</button></span></h2>
+        <div class="price" id="pVal"></div>
+        <input type="range" id="pIn" min="1" max="10" step="1" value="4" aria-label="每杯售价">
+        <div class="ticks"><span>1 元（很便宜）</span><span>10 元（很贵）</span></div>
+        <button class="btn go big" id="pOk">开张！</button>
+      </section>
+
+      <section class="card" id="cSum" hidden>
+        <h2 id="sTitle">今天的账本</h2>
+        <div class="sumgrid" id="sBody"></div>
+        <button class="btn go big" id="sNext">进入下一天</button>
+      </section>
+
+      <section class="book">
+        <h2>我的知识本 <span style="font-family:var(--f-body);font-size:13px;color:var(--soft)" id="bookCount"></span></h2>
+        <div class="chips" id="chips"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ov" hidden><div class="mc" id="mc" role="dialog" aria-modal="true"></div></div>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const COST=2, START=20, GOAL=80, DAYS=5;
+
+/* Concepts — plain words, numbers filled from the player's own game */
+const C={
+  "成本":{simple:"为了做出东西卖，你先花掉的钱。",ex:s=>`做 1 杯柠檬水要买柠檬、糖、冰块和杯子，一共 2 元。所以 1 杯的成本是 2 元，${s.cups||6} 杯的成本是 ${(s.cups||6)*COST} 元。`},
+  "售价":{simple:"你把东西卖给别人的价格。",ex:s=>`你定的售价是每杯 ${s.price} 元。售价太高，很多人会说"太贵啦"；售价太低，卖得多却赚得少。`},
+  "收入":{simple:"卖东西收回来的钱。",ex:s=>`今天卖出 ${s.last?s.last.sold:0} 杯，每杯 ${s.last?s.last.price:0} 元，收入 = ${s.last?s.last.sold:0} × ${s.last?s.last.price:0} = ${s.last?s.last.rev:0} 元。`},
+  "利润":{simple:"收入减去成本，剩下的就是真正赚到的钱。",ex:s=>s.last?`今天收入 ${s.last.rev} 元，成本 ${s.last.cost} 元，利润 = ${s.last.rev} − ${s.last.cost} = ${s.last.rev-s.last.cost} 元。`:"利润 = 收入 − 成本。"},
+  "亏损":{simple:"收入比成本少，就是亏了钱。",ex:s=>`如果花 12 元买材料，只卖回 8 元，就亏损了 4 元。卖不掉的柠檬水第二天不新鲜，只能倒掉，这也会让你亏钱。`},
+  "需求":{simple:"有多少人想买、愿意花多少钱买。",ex:s=>`大热天大家都口渴，想买柠檬水的人多，也愿意多花点钱，这叫需求大。下雨天就没几个人想喝冷饮，需求小。`}
+};
+const ORDER=["成本","售价","收入","利润","亏损","需求"];
+const W={
+  sun:{name:"大晴天",note:"很热！路过的人多，大家也愿意多花点钱。",n:[14,18],pay:[3,8]},
+  cloud:{name:"多云",note:"不冷不热，买的人一般。",n:[10,13],pay:[2,6]},
+  rain:{name:"下雨",note:"人很少，大家不太想喝冷饮。少做几杯比较安全。",n:[4,7],pay:[2,5]}
+};
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+
+let S;
+function fresh(){ return {day:1,money:START,phase:"intro",step:0,cups:6,price:4,learned:{},hist:[],weather:"sun",next:pickW(),last:null,quiz:null,done:false}; }
+function pickW(){ const r=Math.random(); return r<.45?"sun":r<.8?"cloud":"rain"; }
+function save(){ try{localStorage.setItem("xxlcj-l1",JSON.stringify(S))}catch(e){} }
+function load(){ try{const s=localStorage.getItem("xxlcj-l1");return s?JSON.parse(s):null}catch(e){return null} }
+
+/* ---------- Guide text ---------- */
+const INTRO=[
+  "你好！我是<b>存存</b>，一只会说话的小猪存钱罐。",
+  "今年夏天特别热，我们一起在小区门口摆一个<b>柠檬水小摊</b>吧！",
+  "你现在有 <b>20 元</b>零花钱。目标：<b>5 天后攒到 80 元</b>。准备好了吗？"
+];
+function guide(){
+  const s=$("say");
+  if(S.phase==="intro"){
+    s.innerHTML=`<p>${INTRO[S.step]}</p><div class="row"><button class="btn go" id="gNext">${S.step<INTRO.length-1?"然后呢？":"出发！"}</button></div>`;
+    $("gNext").onclick=()=>{ if(S.step===0) unlockCard("cWallet"); S.step++; if(S.step>=INTRO.length){ S.phase="buy"; } render(); save(); };
+    return;
+  }
+  const t={
+    buy: S.money<COST?`<p>钱包里的钱不够买 1 杯的材料了。做生意有时候会把本钱亏光，这很正常！</p><div class="row"><button class="btn go" id="gAgain">重新开始这一关</button></div>`
+       : S.day===1?`<p>开店前要先<b>买材料</b>。做 1 杯柠檬水要花 2 元。</p><p>这种"先花出去的钱"，有个名字叫 <button class="term" data-t="成本">成本</button>。点一下黄色下划线的词就能看解释。</p>`
+       : S.day===2?`<p>开店前先看看<b>天气</b>！天气会影响有多少人想买，这叫 <button class="term" data-t="需求">需求</button>。</p><p>晴天多做点，下雨少做点。</p>`
+       : `<p>第 ${S.day} 天！看看天气，想好今天做几杯。卖不完的会浪费掉哦。</p>`,
+    price: S.day===1?`<p>材料买好了！现在给柠檬水定个价格，这叫 <button class="term" data-t="售价">售价</button>。</p><p>想一想：太贵了没人买，太便宜又赚不到钱。</p>`
+       : `<p>今天每杯卖多少钱？${W[S.weather].name==="大晴天"?"天热，大家愿意多花一点。":"天气一般，别定太贵。"}</p>`,
+    open:`<p>开张啦！看看有多少人来买……</p>`,
+    sum: S.last && S.last.rev-S.last.cost>=0 ? `<p>今天结束啦！我们来算算账。</p><p>记住这个公式：<b>利润 = 收入 − 成本</b>。</p>` : `<p>哎呀，今天收回来的钱比花出去的少，这就是 <button class="term" data-t="亏损">亏损</button>。别灰心，想想明天怎么改？</p>`,
+    end:`<p>5 天结束了！${S.money>=GOAL?"你完成了目标，太厉害了！":"差一点点就完成目标了，再来一次试试？"}</p><p>做 3 道小题，看看你学会了多少。</p>`
+  }[S.phase];
+  s.innerHTML=t||"";
+  const ga=$("gAgain"); if(ga) ga.onclick=()=>{ S=fresh(); S.v=1; render(); save(); };
+}
+
+/* ---------- Render ---------- */
+function unlockCard(id){ S["u_"+id]=true; }
+function render(){
+  guide();
+  $("dots").innerHTML=Array.from({length:DAYS},(_,i)=>`<i class="${i+1<S.day||S.done?"done":i+1===S.day?"now":""}"></i>`).join("")+`<span>第 ${Math.min(S.day,DAYS)} / ${DAYS} 天</span>`;
+  $("cWallet").hidden=!S.u_cWallet;
+  $("money").innerHTML=`${S.money}<small> 元</small>`;
+  $("goalBox").hidden=S.day<2&&S.phase!=="sum";
+  $("goalTxt").textContent=`目标：攒到 ${GOAL} 元（还差 ${Math.max(0,GOAL-S.money)} 元）`;
+  $("goalBar").style.width=Math.min(100,S.money/GOAL*100)+"%";
+  $("hist").innerHTML=S.hist.map((h,i)=>{const p=h.rev-h.cost;return `<span class="${p>=0?"p":"m"}">第${i+1}天 ${p>=0?"+":""}${p}</span>`}).join("");
+  // weather
+  const showW = S.day>=2 && (S.phase==="buy"||S.phase==="price"||S.phase==="open");
+  $("cWeather").hidden=!showW;
+  if(showW){ const w=W[S.weather]; $("weather").innerHTML=wIcon(S.weather)+`<div><div class="wt">${w.name}</div><p>${w.note}</p></div>`; }
+  // buy
+  $("cBuy").hidden=S.phase!=="buy";
+  $("bN").textContent=S.cups;
+  const c=S.cups*COST;
+  $("bEq").innerHTML=`${S.cups} 杯 × 2 元 = <b>${c}</b> 元 ${c>S.money?'<br><span style="color:var(--berry)">钱不够啦，少做几杯吧</span>':`<br><span style="font-size:14px;color:var(--soft)">买完还剩 ${S.money-c} 元</span>`}`;
+  $("bOk").disabled=c>S.money||S.cups<1;
+  // price
+  $("cPrice").hidden=S.phase!=="price";
+  $("pIn").value=S.price; $("pVal").innerHTML=`每杯 ${S.price} <small style="font-size:20px">元</small>`;
+  // summary
+  $("cSum").hidden=S.phase!=="sum";
+  if(S.phase==="sum") renderSum();
+  // stage
+  drawCups(S.phase==="buy"?0:(S.left??S.cups));
+  $("sign").textContent=S.phase==="buy"||S.phase==="intro"?"柠檬水":`柠檬水 ${S.price}元`;
+  sky(S.weather);
+  // book
+  const got=ORDER.filter(k=>S.learned[k]);
+  $("bookCount").textContent=`${got.length} / ${ORDER.length}`;
+  $("chips").innerHTML=got.map(k=>`<button class="chip" data-t="${k}">${k}</button>`).join("")+ORDER.filter(k=>!S.learned[k]).map(()=>`<span class="chip lock">？？</span>`).join("");
+}
+function renderSum(){
+  const L=S.last, p=L.rev-L.cost;
+  $("sTitle").textContent=`第 ${S.day} 天的账本`;
+  $("sBody").innerHTML=`
+    <div class="eq"><button class="term" data-t="收入">收入</button>：卖出 ${L.sold} 杯 × ${L.price} 元 = <b>${L.rev}</b> 元</div>
+    <div class="eq"><button class="term" data-t="成本">成本</button>：做了 ${L.made} 杯 × 2 元 = <b>${L.cost}</b> 元</div>
+    <div class="eq ${p>=0?"good":"bad"}"><button class="term" data-t="${p>=0?"利润":"亏损"}">${p>=0?"利润":"亏损"}</button>：${L.rev} − ${L.cost} = <b>${p}</b> 元</div>
+    ${L.made-L.sold>0?`<div style="font-size:14px;color:var(--soft)">有 ${L.made-L.sold} 杯没卖掉，冰化了只能倒掉，白花了 ${(L.made-L.sold)*COST} 元。</div>`:`<div style="font-size:14px;color:var(--soft)">全部卖光了！${L.wanted>L.made?`还有 ${L.wanted-L.made} 个人想买却没买到，下次可以多做一点。`:""}</div>`}
+    ${L.tooPricey>0?`<div style="font-size:14px;color:var(--soft)">有 ${L.tooPricey} 个人嫌太贵没买。</div>`:""}`;
+  $("sNext").textContent=S.day>=DAYS?"看看最后结果":"进入第 "+(S.day+1)+" 天";
+}
+
+/* ---------- Stage drawing ---------- */
+function drawCups(n){
+  const g=$("cups"); let h=""; const show=Math.min(n,12);
+  for(let i=0;i<show;i++){ const x=184+(i%6)*15, y=i<6?176:156;
+    h+=`<path d="M${x} ${y} h11 l-2 18 h-7 z" fill="#FFF4C9" stroke="#22314A" stroke-width="2"/><rect x="${x+1}" y="${y+3}" width="9" height="4" fill="#FFD23F"/>`; }
+  g.innerHTML=h;
+}
+function sky(w){
+  $("sun").setAttribute("opacity",w==="rain"?0:w==="cloud"?.5:1);
+  $("cloud").setAttribute("opacity",w==="sun"?0:1);
+  $("rain").setAttribute("opacity",w==="rain"?1:0);
+  $("sk1").setAttribute("stop-color",w==="rain"?"#9FB3C2":w==="cloud"?"#B9DCEB":"#9ED8F0");
+}
+function wIcon(w){
+  if(w==="sun") return `<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="14" fill="#FFD23F" stroke="#22314A" stroke-width="3"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="30" y1="6" x2="30" y2="11" stroke="#22314A" stroke-width="3" stroke-linecap="round" transform="rotate(${a} 30 30)"/>`).join("")}</svg>`;
+  if(w==="cloud") return `<svg viewBox="0 0 60 60"><circle cx="38" cy="22" r="10" fill="#FFD23F" stroke="#22314A" stroke-width="3"/><ellipse cx="28" cy="36" rx="20" ry="11" fill="#FFFFFF" stroke="#22314A" stroke-width="3"/></svg>`;
+  return `<svg viewBox="0 0 60 60"><ellipse cx="30" cy="24" rx="22" ry="12" fill="#D6E2EA" stroke="#22314A" stroke-width="3"/>${[16,28,40].map(x=>`<line x1="${x}" y1="42" x2="${x-4}" y2="52" stroke="#5F8FB0" stroke-width="3" stroke-linecap="round"/>`).join("")}</svg>`;
+}
+const SHIRTS=["#5BA4E6","#F28C5B","#8E6CD8","#3FB58A","#E86A92","#F2B33D","#4BB6C8"];
+function walkerSVG(c){ return `<svg viewBox="0 0 30 60"><circle cx="15" cy="10" r="8" fill="#F6D2B0" stroke="#22314A" stroke-width="2.5"/><rect x="5" y="19" width="20" height="22" rx="6" fill="${c}" stroke="#22314A" stroke-width="2.5"/><line x1="10" y1="41" x2="9" y2="58" stroke="#22314A" stroke-width="4" stroke-linecap="round"/><line x1="20" y1="41" x2="21" y2="58" stroke="#22314A" stroke-width="4" stroke-linecap="round"/></svg>`; }
+
+/* ---------- Day simulation ---------- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fast=matchMedia("(prefers-reduced-motion: reduce)").matches;
+async function openShop(){
+  S.phase="open"; render();
+  const w=W[S.weather], n=ri(w.n[0],w.n[1]);
+  const pays=Array.from({length:n},()=>ri(w.pay[0],w.pay[1]));
+  let left=S.cups, sold=0, tooPricey=0, wanted=0;
+  S.left=left; drawCups(left);
+  const stage=$("stage");
+  for(let i=0;i<n;i++){
+    const willing=S.price<=pays[i]; if(willing) wanted++;
+    let msg,cls;
+    if(!willing){ msg="太贵啦"; cls="no"; tooPricey++; }
+    else if(left>0){ msg="来一杯！"; cls="yes"; left--; sold++; }
+    else { msg="卖完了？"; cls="no"; }
+    $("stageCount").textContent=`已卖出 ${sold} 杯 · 剩 ${left} 杯`;
+    if(!fast){
+      const el=document.createElement("div"); el.className="walker"; el.innerHTML=walkerSVG(SHIRTS[i%SHIRTS.length]); stage.appendChild(el);
+      await sleep(30); el.style.left="34%"; await sleep(n>14?560:720);
+      const b=document.createElement("div"); b.className="bubble "+cls; b.textContent=msg; el.appendChild(b);
+      if(cls==="yes"){ S.left=left; drawCups(left); }
+      await sleep(n>14?380:480); b.remove(); el.style.left="112%";
+      setTimeout(()=>el.remove(),1000);
+    }
+  }
+  S.left=left;
+  await sleep(fast?0:700);
+  const rev=sold*S.price, cost=S.cups*COST;
+  S.money=S.money+rev; // cost already paid at purchase
+  S.last={made:S.cups,sold,price:S.price,rev,cost,tooPricey,wanted};
+  S.hist.push({rev,cost});
+  $("stageCount").textContent=`今天卖出 ${sold} 杯`;
+  S.phase="sum";
+  render(); save();
+  // teach concepts in order on day 1 (and 亏损 when it first happens)
+  const q=[];
+  if(!S.learned["收入"]) q.push("收入");
+  if(rev-cost>=0 && !S.learned["利润"]) q.push("利润");
+  if(rev-cost<0 && !S.learned["亏损"]) q.push("亏损");
+  showConcepts(q);
+}
+function showConcepts(list){ if(!list.length) return; const k=list.shift(); learn(k,true,()=>showConcepts(list)); }
+
+/* ---------- Concept card ---------- */
+function learn(k,isNew,then){
+  const first=!S.learned[k]; S.learned[k]=S.learned[k]||S.day;
+  $("mc").innerHTML=`<span class="eyebrow">${first?"新知识！":"知识本"}</span><h3>${k}</h3><p class="simple">${C[k].simple}</p><p class="ex">${C[k].ex(S)}</p><div class="foot"><button class="btn go big" id="mOk">${first?"我学会了！":"好的"}</button></div>`;
+  $("ov").hidden=false; $("mOk").focus();
+  $("mOk").onclick=()=>{ $("ov").hidden=true; render(); save(); then&&then(); };
+  render(); save();
+}
+
+/* ---------- Ending & quiz ---------- */
+const QUIZ=[
+  {q:"做 1 杯柠檬水，买材料花了 2 元。这 2 元叫什么？",o:["成本","利润","售价"],a:0},
+  {q:"卖出 10 杯，每杯 3 元，收入是多少？",o:["13 元","30 元","10 元"],a:1},
+  {q:"收入 20 元，成本 25 元，结果是？",o:["赚了 5 元","不赚也不亏","亏损 5 元"],a:2}
+];
+function startQuiz(){ S.quiz={i:0,right:0}; askQ(); }
+function askQ(){
+  const z=S.quiz, Q=QUIZ[z.i];
+  $("mc").innerHTML=`<span class="eyebrow">小测验 ${z.i+1} / ${QUIZ.length}</span><p class="simple" style="font-size:21px">${Q.q}</p><div class="opts">${Q.o.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join("")}</div><p class="ex" id="qRes" hidden></p><div class="foot"><button class="btn go big" id="qNext" hidden>${z.i<QUIZ.length-1?"下一题":"看成绩"}</button></div>`;
+  $("ov").hidden=false;
+  $("mc").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i, ok=i===Q.a; if(ok) z.right++;
+    $("mc").querySelectorAll(".opt").forEach((x,j)=>{x.disabled=true; if(j===Q.a)x.classList.add("right"); else if(x===b)x.classList.add("wrong");});
+    $("qRes").hidden=false; $("qRes").textContent=ok?"答对了！":"正确答案是「"+Q.o[Q.a]+"」。";
+    $("qNext").hidden=false; $("qNext").focus();
+    $("qNext").onclick=()=>{ z.i++; if(z.i<QUIZ.length) askQ(); else finish(); };
+  });
+}
+function finish(){
+  S.done=true; save();
+  const goal=S.money>=GOAL, r=S.quiz.right;
+  const stars=(goal?1:0)+(r>=2?1:0)+(ORDER.every(k=>S.learned[k])?1:0);
+  $("mc").innerHTML=`<span class="eyebrow">第 1 关完成</span><div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>
+   <p class="simple">钱包：${START} 元 → ${S.money} 元</p>
+   <p class="ex">★ 攒到 ${GOAL} 元 ${goal?"✓":"✗"}<br>★ 测验答对 2 题以上 ${r>=2?"✓":"✗"}（${r}/3）<br>★ 学会全部 ${ORDER.length} 个词 ${ORDER.every(k=>S.learned[k])?"✓":"✗"}</p>
+   <p>下一关预告：<b>把钱存进银行</b>，钱会自己"长大"吗？</p>
+   <div class="foot"><button class="btn" id="fAgain">再玩一次</button><button class="btn go" id="fClose">好的</button></div>`;
+  $("ov").hidden=false;
+  $("fAgain").onclick=()=>{ $("ov").hidden=true; S=fresh(); render(); save(); };
+  $("fClose").onclick=()=>{ $("ov").hidden=true; };
+}
+
+/* ---------- Controls ---------- */
+$("bMinus").onclick=()=>{ S.cups=Math.max(1,S.cups-1); render(); };
+$("bPlus").onclick=()=>{ S.cups=Math.min(20,S.cups+1); render(); };
+$("bOk").onclick=()=>{
+  S.money-=S.cups*COST; S.left=S.cups; S.phase="price"; render(); save();
+  if(!S.learned["成本"]) learn("成本",true);
+};
+$("pIn").oninput=e=>{ S.price=+e.target.value; $("pVal").innerHTML=`每杯 ${S.price} <small style="font-size:20px">元</small>`; $("sign").textContent=`柠檬水 ${S.price}元`; };
+$("pOk").onclick=()=>{
+  if(!S.learned["售价"]) learn("售价",true,openShop); else openShop();
+};
+$("sNext").onclick=()=>{
+  if(S.day>=DAYS){ S.phase="end"; render(); save(); startQuiz(); return; }
+  S.day++; S.weather=S.next; S.next=pickW(); S.phase="buy"; S.left=0; $("stageCount").textContent="准备开店";
+  S.cups=Math.min(S.cups, Math.floor(S.money/COST)) || 1;
+  render(); save();
+  if(S.day===2 && !S.learned["需求"]) learn("需求",true);
+};
+document.addEventListener("click",e=>{ const t=e.target.closest("[data-t]"); if(t){ e.preventDefault(); learn(t.dataset.t,false); } });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("ov").hidden&&$("mOk")){ $("mOk").click(); } });
+
+/* ---------- Boot ---------- */
+function start(data){
+  S=(data&&data.S)||load();
+  if(!S||S.v!==1){ S=fresh(); S.v=1; }
+  if(S.phase==="open"){ S.phase="price"; } // an interrupted day restarts at pricing
+  if(S.phase==="end"&&!S.done){ startQuiz(); }
+  render();
+}
+window.claude?.hot?.snapshot?.(()=>({S}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+</body></html>
