@@ -432,6 +432,20 @@ body.ed-hall .cmp-r{background:#24382F!important;border-left-color:#C9A24E!impor
 .touch.dim .tbtns{opacity:0;pointer-events:none}
 .card .steps{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .cmp.t3 .cmp-h,.cmp.t3 .cmp-r{grid-template-columns:1.7fr 1fr .8fr}
+/* ===== 名词模式：金库里的抽屉 ===== */
+.vtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.vtabs button,.vlist button{font:inherit;color:#F2EFE4;background:#24382F;border:2px solid #4A5E54;cursor:pointer;min-height:48px;padding:5px 8px}
+.vtabs button{font-size:14px;line-height:1.25}
+.vtabs small,.vlist small{display:block;font-size:12px;line-height:1.5;opacity:.75}
+.vtabs [aria-pressed=true]{border-color:#E8C878;background:#33493E;color:#E8C878}
+.vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+.vlist button{text-align:left;padding:7px 10px}
+.vlist b{font-family:var(--display);font-weight:400;font-size:17px;color:#F4E2B8}
+.vlist .open{border-left:4px solid #C9A24E}
+.vtabs button:focus-visible,.vlist button:focus-visible{outline:2px solid #FFF6E0;outline-offset:1px}
+.vlist~.btns .btn{min-height:44px}
+.tlab button.o{min-width:44px;min-height:44px}.tlab .pbar .wl.edge em{transform:translateX(-100%)}.tlab .x{min-width:44px;min-height:44px;margin:-8px -8px -8px 0}
+@media (pointer:coarse),(max-width:560px){.tlab input[type=range]{height:44px}}
 </style>
 
 <div class="wrap">
@@ -1015,13 +1029,15 @@ const TERMX={
 Object.entries(TERMX).forEach(([k,v])=>{TERMS[k]=v[0];});
 function termHTML(t,fresh,open){const x=TERMX[t];if(!x)return `<div class="term">${fresh?'<span class="new">新词</span>':''}<b>${t}</b>${TERMS[t]||''}</div>`;
   return `<div class="term">${fresh?'<span class="new">新词</span>':''}<b>${t}</b>${x[0]}<details class="tx"${open?' open':''}><summary>打个比方 · 在游戏里</summary><div><span>打个比方</span>${x[1]}</div><div class="g"><span>在游戏里</span>${x[2]}</div></details></div>`;}
-learnHTML=function(list){return list.map(t=>{const n=!learned.includes(t);if(n){learned.push(t);store.set('lk2_terms',learned);}return termHTML(t,n);}).join('');};
+// 剧情里不弹名词卡（用户定的）：各处的 learnHTML([...]) 只当标签留着，不显示。想看名词去金库（名词模式）。
+learnHTML=()=>'';
 refreshDict=function(){$('nT').textContent=learned.length;$('dictBody').innerHTML=learned.map(t=>termHTML(t,false,true).replace('class="term"','class="dterm"')).join('')||'<p>还没有。</p>';};
 async function termBook(){await card(`<h2>名词卡</h2><p class="muted">${learned.length?`一共学会了 ${learned.length} 个。每个词都有一个生活里的比方。`:"还没有收集到名词。玩的时候遇到新词，就会收进这里，每个词都配一个生活里的比方。"}</p>${learned.map(t=>termHTML(t,false,true)).join('')}`);}
 // ================= 名词卡 · 动手试一试 =================
 // 学《信任的进化》的做法：① 先让你猜 ② 再让你亲手做一遍 ③ 换个情况再猜 ④ 给你滑杆自己玩 ⑤ 最后才接回游戏。
 // 一屏只讲一件事，句子短，先玩后讲。现在做了“做空”和“股权质押”两张；别的词照 LABS 的格式加。
 const LABDONE=store.get('lk2_labs')||[];
+let LABEND=null; // 关掉一张卡时叫一声（金库里用来刷新抽屉）
 function labShoe(col='#E2A85C'){ // 一只像素球鞋（22×13）
   const c=document.createElement('canvas');c.width=22;c.height=13;c.className='shoe';const x=c.getContext('2d');
   const R=(k,a,b,w,h)=>{x.fillStyle=k;x.fillRect(a,b,w,h);};
@@ -1178,7 +1194,7 @@ const LABS={
     const Lo=L.body.querySelector('#pgL'),P=L.body.querySelector('#pgP'),R=L.body.querySelector('#pgR'),S=L.body.querySelector('#pgS'),Q=L.body.querySelector('#pgQ');
     const loanEl=L.body.querySelector('.loan'),wl=L.body.querySelector('.wl'),pm=L.body.querySelector('.pm');let solved=false,moved=0;
     const up=()=>{const loan=+Lo.value,p=+P.value,line=loan*1.2,sold=p<line;L.body.querySelector('#pgLo').textContent='¥ '+loan;L.body.querySelector('#pgPo').textContent='¥ '+p;
-      loanEl.style.width=(loan/10)+'%';wl.style.left=(line/10)+'%';pm.style.left=(p/10)+'%';pm.classList.toggle('sold',sold);pm.classList.toggle('edge',p>850);
+      loanEl.style.width=(loan/10)+'%';wl.style.left=(line/10)+'%';wl.classList.toggle('edge',line>850);pm.style.left=(p/10)+'%';pm.classList.toggle('sold',sold);pm.classList.toggle('edge',p>850);
       R.className='res '+(sold?'lose':'');R.textContent=sold?`被卖掉了：退你 ${Math.max(0,p-loan)} 元`:`安全：还能再跌 ${p-line} 元`;
       S.textContent=sold?`卖出线是 ${loan} × 1.2 = ${line}。价格 ${p} 已经在线下面，游戏机没了。${p<loan?'卖的钱还不够还债，阿杰也亏了。':''}`:`卖出线是 ${loan} × 1.2 = ${line}。借得越多，这条线越高，离现在的价格就越近。`;
       if(!solved&&moved>0&&p<=500&&!sold){if(loan===400){solved=true;Q.innerHTML='<b>✓ 找到了：最多借 400。</b>想扛得住跌一半，就只能借四成。<b>借得越多，能扛的跌幅越小</b>——把股票押到很满的人，其实经不起一次大跌。';}
@@ -1206,7 +1222,7 @@ function openLab(name,from){
   el.innerHTML=`<div class="box"><div class="top"><b>${name}</b><span>动手试一试</span><span class="dots">${'<i></i>'.repeat(def.steps)}</span><button class="x" aria-label="关闭">×</button></div><h4></h4><div class="bd" style="display:flex;flex-direction:column;gap:10px"></div><div class="foot"><span class="s" style="font-size:12px;color:#9DA597"></span><span></span></div></div>`;
   (host||document.body).appendChild(el);
   let alive=true;const dots=[...el.querySelectorAll('.dots i')],foot=el.querySelector('.foot'),box=el.querySelector('.box');
-  const close=()=>{if(!alive)return;alive=false;const i=listeners.indexOf(kf);if(i>=0)listeners.splice(i,1);G.lock=Math.max(0,G.lock-1);el.remove();};
+  const close=()=>{if(!alive)return;alive=false;const i=listeners.indexOf(kf);if(i>=0)listeners.splice(i,1);G.lock=Math.max(0,G.lock-1);el.remove();const f=LABEND;LABEND=null;if(f)f();};
   const L={body:el.querySelector('.bd'),alive:()=>alive,
     set(i,title){dots.forEach((d,k)=>{d.className=k<i?'ok':k===i?'on':'';});el.querySelector('h4').textContent=title;foot.lastElementChild.innerHTML='';foot.firstElementChild.textContent=`${i+1} / ${def.steps}`;box.scrollTop=0;},
     next(label,fn){const b=document.createElement('button');b.className='o p';b.textContent=label+' →';b.onclick=()=>fn();foot.lastElementChild.replaceChildren(b);b.scrollIntoView({block:'nearest'});},
@@ -1320,7 +1336,7 @@ function labVis(b){if(!b)return '';
       ${(b.marks||[]).map(([v,lab,cls])=>`<div class="${cls==='line'?'wl':'pm'}${cls==='bad'?' sold':''}${p(v)>85?' edge':''}" style="left:${p(v)}%"><em>${lab}</em></div>`).join('')}</div></div>`;}
   if(b.t==='two'){const m=Math.max(b.a,b.b,1e-9);
     return `<div class="two"><div><span>${b.la}</span><i style="width:${b.a/m*100}%;background:${b.ca||'#9A6A43'}"></i><b>${b.fa||b.a}</b></div><div><span>${b.lb}</span><i style="width:${b.b/m*100}%;background:${b.cb||'#E2A85C'}"></i><b>${b.fb||b.b}</b></div></div>`;}
-  if(b.t==='dots'){return `<div class="dots2">${b.items.map(([n,col,lab])=>`<div><span>${lab}</span><p>${'<i style="background:'+col+'"></i>'.repeat(Math.max(0,Math.round(n)))}</p></div>`).join('')}</div>`;}
+  if(b.t==='dots'){return `<div class="dots2">${b.items.map(([n,col,lab])=>`<div><span>${lab}</span><p>${('<i style="background:'+col+'"></i>').repeat(Math.max(0,Math.round(n)))}</p></div>`).join('')}</div>`;}
   return '';}
 const LABDATA={};
 // 测试用：所有卡的名字；检查小挑战在滑杆范围里有没有解
@@ -2458,7 +2474,7 @@ async function interact(){
 async function openMenu(){
   if(G.lock)return;
   const opts=G.role.menu().slice();const ci=opts.findIndex(o=>o.label==='关闭');
-  const extra=[{label:'名词卡',sub:'每个词都有生活里的比方',fn:()=>termBook()},{label:document.fullscreenElement?'退出全屏':'全屏',sub:'游戏铺满整个屏幕',fn:()=>toggleFullscreen()},{label:MUS.on?'关掉音乐':'打开音乐',sub:'按季节和白天黑夜换曲子',fn:()=>musToggle()},{label:'回到标题',sub:'进度会自动保存，下次点“继续上次”',fn:async()=>{saveGame();$('bHome').click();}}];
+  const extra=[{label:document.fullscreenElement?'退出全屏':'全屏',sub:'游戏铺满整个屏幕',fn:()=>toggleFullscreen()},{label:MUS.on?'关掉音乐':'打开音乐',sub:'按季节和白天黑夜换曲子',fn:()=>musToggle()},{label:'回到标题',sub:'进度会自动保存，下次点“继续上次”',fn:async()=>{saveGame();$('bHome').click();}}];
   extra.forEach(e=>{if(!opts.some(o=>o.label===e.label))opts.splice(ci<0?opts.length:ci,0,e);});
   if(ci<0)opts.push({label:'关闭'});
   const i=await choose('行动菜单',G.role.goalText(),opts.map(o=>({label:o.label,sub:o.sub,disabled:o.disabled})));
@@ -4092,7 +4108,6 @@ async function chatWith(n,k){
   const lines=typeof b.t==='function'?b.t(S):b.t;
   for(const l of lines){if(l.startsWith('你：'))await say('你',l.slice(2),P.spr);else await say(n.name,l,n.spr);}
   if(b.ask){const c=await choose(n.name,b.ask.q,b.ask.o.map(o=>o[0]),n.spr);if(c>=0)await say(n.name,b.ask.o[c][1],n.spr);}
-  if(b.term&&TERMS[b.term]){const fresh=!learned.includes(b.term);if(fresh)await card(`<span class="eyebrow">闲聊里学到的</span><h2>${b.term}</h2>${learnHTML([b.term])}`);}
   if(S.chat[k]>=CHAT[k][G.mode].length){S.chatAll=(S.chatAll||0)+1;toast(`和${n.name}的话题都聊完了`);if(S.chatAll>=3)gotEgg('chatty');}
   else toast('下个回合再来，还有新话题');
 }
@@ -4891,7 +4906,6 @@ const Whale={
     o.push({label:'查看公司数据',fn:()=>Whale.desk(true)});
     if(!isNight()&&!['ipo','done','fall'].includes(G.state.ch))o.push({label:'等到天黑',sub:'放弃白天剩下的时间，直接到晚上',fn:()=>waitNight()});
     o.push({label:'结束回合',sub:'让时间往前走',fn:()=>askEndTurn()});
-    o.push({label:'名词卡',sub:'每个词都有生活里的比方',fn:()=>termBook()});
     o.push({label:'关闭'});
     return o;
   },
@@ -5257,7 +5271,7 @@ const Wolf={
   },
   async intro(){
     const S=G.state;
-    await card(`<span class="eyebrow">狼 · 做空者</span><h2>2019 年 11 月 13 日</h2><p>瑞幸刚交出亮眼的第三季度财报，股价一路往上。你是“灰狼调查社”的狼，只在夜里出没。</p><p>你有 <b>1000 万美元</b>，和一个直觉：这么多新店，每家每天真能卖出这么多杯吗？</p>${learnHTML(['做空','信息不对称'])}<p>游戏按回合进行：<b>每个回合你能做 3 件事</b>，一共 6 个回合。右边的<b>任务</b>列表会告诉你能做什么，点一下就能直接过去；按 <b>M</b> 看地图。聊天、捡小票、交易不花次数。</p><p class="muted">${S.rec.hist?'这座城里的破绽按历史设定摆放。':S.clean?'你上次当鹿时一个假数字都没报。这家公司……真的有问题吗？':`你上次当鹿时留下了破绽：跳号 ${S.rec.jump.toFixed(1)} 亿、刷券 ${S.rec.voucher.toFixed(1)} 亿、广告费 ${S.rec.ads.toFixed(1)} 亿。它们就藏在城里。`}</p>`);
+    await card(`<span class="eyebrow">狼 · 做空者</span><h2>2019 年 11 月 13 日</h2><p>瑞幸刚交出亮眼的第三季度财报，股价一路往上。你是“灰狼调查社”的狼，只在夜里出没。</p><p>你有 <b>1000 万美元</b>，和一个直觉：这么多新店，每家每天真能卖出这么多杯吗？</p>${learnHTML(['做空','信息不对称'])}<p>你靠股价下跌赚钱：先借股票卖掉，跌了再便宜买回来还。要是涨了，你就亏。</p><p>游戏按回合进行：<b>每个回合你能做 3 件事</b>，一共 6 个回合。右边的<b>任务</b>列表会告诉你能做什么，点一下就能直接过去；按 <b>M</b> 看地图。聊天、捡小票、交易不花次数。</p><p class="muted">${S.rec.hist?'这座城里的破绽按历史设定摆放。':S.clean?'你上次当鹿时一个假数字都没报。这家公司……真的有问题吗？':`你上次当鹿时留下了破绽：跳号 ${S.rec.jump.toFixed(1)} 亿、刷券 ${S.rec.voucher.toFixed(1)} 亿、广告费 ${S.rec.ads.toFixed(1)} 亿。它们就藏在城里。`}</p>`);
     await say('老灰','醒了？报纸看了没。瑞幸又涨了。我们得在 1 月底之前拿出东西来。','gray');
     await say('老灰','门店、仓库、报社、公园，城里到处都是线索。狐狸券商在咱们隔壁，借股票找狐狸掌柜。有事回来找我。','gray');
   },
@@ -5430,7 +5444,6 @@ const Wolf={
     o.push({label:'查看仓位与证据',fn:()=>Wolf.board2()});
     if(!isNight()&&!['ipo','done','fall'].includes(G.state.ch))o.push({label:'等到天黑',sub:'放弃白天剩下的时间，直接到晚上',fn:()=>waitNight()});
     o.push({label:'结束回合',sub:'让时间往前走',fn:()=>askEndTurn()});
-    o.push({label:'名词卡',sub:'每个词都有生活里的比方',fn:()=>termBook()});
     o.push({label:'关闭'});
     return o;
   },
@@ -5574,7 +5587,7 @@ const Wolf={
     const S=G.state;
     const c=await choose('狐狸掌柜',S.shares>0?'又来了？股价可没等你。':'稀客。想借点什么？这儿什么股票都借得到，只要你押得起保证金。',['看看交易终端','“借券”是怎么回事？','“期权”又是什么？','走了'],'fox');
     if(c===0)await this.terminal();
-    else if(c===1)await card(`<h2>借券做空</h2>${learnHTML(['做空','借券','保证金','保证金率','平仓'])}<p class="muted">保证金率掉到 25% 以下，我会替你平仓。别怪我。</p>`);
+    else if(c===1)await card(`<h2>借券做空</h2>${learnHTML(['做空','借券','保证金','保证金率','平仓'])}<p>先从我这儿借股票卖掉，等它跌了，再便宜买回来还我，中间的差价归你。它要是涨了，你就得贵着买回来，亏的也归你。</p><p>借着要一直付借券费，还得先押一笔钱在我这儿。股价越涨，这笔钱越不够用。</p><p class="muted">保证金率掉到 25% 以下，我会替你平仓。别怪我。</p>`);
     else if(c===2)await card(`<h2>认沽期权</h2>${learnHTML(['期权'])}<p>花 50 万美元，买一个“按今天价格卖出”的权利。股价跌得越多，你赚得越多；股价不跌，最多亏掉这 50 万，不会爆仓。</p>`);
   },
   async marginCall(){
@@ -6458,7 +6471,7 @@ const Retail={
         if(a<2)this.sell(a===0?Math.ceil(S.shares/2):S.shares);}
       else if(c===2){const a=await choose('止损',`股价跌到你设的价格，App 就自动全部卖掉。现在 $${$2(p)}，你的成本 $${$2(S.cost)}。`,[{label:`比现价低 10%：$${$2(p*.9)}`},{label:`比现价低 20%：$${$2(p*.8)}`},{label:`设在成本价：$${$2(S.cost)}`,disabled:S.cost>=p},{label:'取消止损',disabled:!S.stop},{label:'算了'}],'student');
         if(a===0)S.stop=p*.9;else if(a===1)S.stop=p*.8;else if(a===2)S.stop=S.cost;else if(a===3)S.stop=null;
-        if(a<3){S.flags.usedStop=true;toast(`止损设好了：$${$2(S.stop)}`);if(!learned.includes('止损'))await card(`<h2>止损</h2>${learnHTML(['止损'])}`);}}
+        if(a<3){S.flags.usedStop=true;toast(`止损设好了：$${$2(S.stop)}`);}}
       else if(c===3){const a=await choose('指数基金',`大盘指数现在是 ${this.idx().toFixed(0)}（上市那天是 100）。买多少？`,[{label:'买 $500'},{label:`买一半现金，$${Math.floor(S.cash/2)}`},{label:`全部现金，$${Math.floor(S.cash-FEE)}`},{label:'算了'}],'student');
         if(a<3){const amt=Math.min(S.cash-FEE,[500,Math.floor(S.cash/2),Math.floor(S.cash-FEE)][a]);if(amt>0){S.cash-=amt+FEE;S.fees+=FEE;S.fund+=amt/this.idx();S.flags.usedFund=true;toast(`买入指数基金 $${Math.round(amt)}`);sfx('coin');}}}
       else if(c===4){const v=this.fundVal();S.cash+=v-FEE;S.fees+=FEE;S.fund=0;toast(`卖出指数基金，到手 $${Math.round(v-FEE)}`);}
@@ -6587,7 +6600,7 @@ const Retail={
   // —— 地点 ——
   menu(){const o=[{label:'打开炒股 App',sub:'买、卖、设止损、买指数基金',fn:()=>Retail.app()},{label:'打开地图',fn:()=>openMap()}];
     if(!isNight()&&G.state.ch!=='done')o.push({label:'等到天黑',fn:()=>waitNight()});
-    o.push({label:'结束回合',sub:'等下一件大事',fn:()=>askEndTurn()},{label:'名词卡',fn:()=>termBook()},{label:'关闭'});return o;},
+    o.push({label:'结束回合',sub:'等下一件大事',fn:()=>askEndTurn()},{label:'关闭'});return o;},
   canEnter:async(id)=>{if(['ex','s1','s2','s3','deer','bank','news','rival'].includes(id))return true;
     await say('',{hq:'瑞幸总部。保安：“学生不能进。”',ware:'一个关着门的仓库。',den:'门锁着，里面好像有人在小声说话。',audit:'会计师事务所。你一个高中生进去干嘛？',broker:'一家奇怪的小铺子，门口挂着“只做狼的生意”。'}[id]||'进不去。');return false;},
   setupTown(map){
@@ -6636,7 +6649,7 @@ const Retail={
       await say('阿杰','我爸买了！说这是下一个星巴克。你买不买？','ajie:happy');
       await say('小雨','一杯 24 块的咖啡，用券只要 9 块多。我总觉得哪里不对。','xiaoyu');
       const c=await choose('你','你怎么接话？',[{label:'小雨，你觉得哪里不对？'},{label:'我想周末自己去店里看看'},{label:'先听听再说'}],'student');
-      if(c===0){await say('小雨','卖一杯亏一杯的话，卖得越多亏得越多。报纸最下面那行写着呢。','xiaoyu');if(!learned.includes('补贴'))await card(`<h2>小雨说的</h2>${learnHTML(['补贴'])}`);}
+      if(c===0){await say('小雨','卖一杯亏一杯的话，卖得越多亏得越多。报纸最下面那行写着呢。','xiaoyu');}
       if(c===1){S.flags.planCount=true;await say('小雨','我也想去！要不你先去，回来告诉我数了多少。','xiaoyu:happy');}
       return;}
     if(t===1||t===2){
@@ -8400,7 +8413,8 @@ function loungeItems(m){
     for(let i=0;i<3;i++){const f=Math.sin(G.t*9+i*2)*2;g.fillStyle='#E2602A';g.fillRect(x+8+i*6,y+20-f,5,12+f);g.fillStyle='#FFD06A';g.fillRect(x+9+i*6,y+24-f/2,3,8);}
     const gr=g.createRadialGradient(x+16,y+30,2,x+16,y+30,46);gr.addColorStop(0,'rgba(255,150,60,.22)');gr.addColorStop(1,'rgba(255,150,60,0)');g.fillStyle=gr;g.fillRect(x-30,y-16,92,92);}});
   it.push({x:21,y:2,draw:()=>{const x=21*TS,y=TS;const cx=x+16,cy=y+16;g.fillStyle='#3A3A40';g.beginPath();g.arc(cx,cy,16,0,7);g.fill();g.fillStyle='#8A8478';g.beginPath();g.arc(cx,cy,14,0,7);g.fill();g.fillStyle='#6E6A60';g.beginPath();g.arc(cx,cy,10,0,7);g.fill();
-    const a=G.t*.3+(Hall.vault||0);g.strokeStyle='#C9A24E';g.lineWidth=2;for(let k=0;k<3;k++){const an=a+k*Math.PI*2/3;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(an)*9,cy+Math.sin(an)*9);g.stroke();}g.fillStyle='#C9A24E';g.fillRect(cx-2,cy-2,4,4);}});
+    const a=G.t*.3+(Hall.vault||0);g.strokeStyle='#C9A24E';g.lineWidth=2;for(let k=0;k<3;k++){const an=a+k*Math.PI*2/3;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(an)*9,cy+Math.sin(an)*9);g.stroke();}g.fillStyle='#C9A24E';g.fillRect(cx-2,cy-2,4,4);
+    g.fillStyle='#FFD98A';g.fillRect(cx+13,cy-7,2,14);const gl=g.createRadialGradient(cx+12,cy,2,cx+12,cy,30);gl.addColorStop(0,'rgba(255,217,138,.3)');gl.addColorStop(1,'rgba(255,217,138,0)');g.fillStyle=gl;g.fillRect(cx-18,cy-30,60,60);}});
   m.items=it;
 }
 const HIST_DAYS=[['02-03',1637,'哈勒姆的一场郁金香拍卖，拍卖人一降再降，没人举手。'],['03-20',1602,'荷兰东印度公司成立，后来成为最早公开发行股票的公司之一。'],['10-29',1929,'美股“黑色星期二”，大萧条拉开序幕。'],['10-19',1987,'“黑色星期一”，道琼斯指数一天跌了 22.6%。'],['07-02',1997,'泰国放弃泰铢的固定汇率，亚洲金融危机开始。'],['09-16',1992,'“黑色星期三”，英镑被迫退出欧洲汇率机制。'],['09-15',2008,'雷曼兄弟申请破产，全球金融危机全面爆发。'],['05-17',2019,'瑞幸咖啡在纳斯达克上市，从成立到上市大约 18 个月。'],['04-02',2020,'瑞幸咖啡自曝虚构交易约 22 亿元，股价一天跌了约 75%。'],['01-28',2021,'几家券商限制 GameStop 的买入，散户和对冲基金的大战到了高潮。'],['03-10',2023,'硅谷银行被监管机构关闭，两天里储户想取走四百多亿美元。']];
@@ -8421,7 +8435,7 @@ const Hall={
     m.spots=[
       ...CASES.map(c=>({x:c.door+1,y:3,r:22,label:`${c.year} · ${c.name}`,use:()=>this.enterRoom(c)})),
       {x:12,y:3,r:22,label:'大钟',use:async()=>{Hall.spin=(Hall.spin||0)+Math.PI*1.5;sfx('bell');const h=HIST_DAYS[Math.floor(Math.random()*HIST_DAYS.length)];await say('大钟',`（指针转了几圈，停在 ${h[1]} 年 ${+h[0].slice(0,2)} 月 ${+h[0].slice(3)} 日。）<br>${h[2]}`);}},
-      {x:21,y:3,r:24,label:'金库大门',use:async()=>{Hall.vault=(Hall.vault||0)+1;sfx('bad');await say('金库大门','（咚、咚。门纹丝不动。门缝里透出一点光。）<br>里面好像在准备什么，还没到打开的时候。');}},
+      {x:21,y:3,r:24,label:'金库大门',use:()=>enterVault()},
       {x:18,y:3,r:22,label:'壁炉',use:async()=>{await say('壁炉','（木头噼啪响。你伸手烤了一会儿，手心暖了。）');}},
       {x:4,y:5,r:18,label:'咖啡机',use:async()=>{sfx('coin');await say('咖啡机','（咔嚓、嗡——。一杯热咖啡。）<br>杯子上印着一行小字：“一杯咖啡，也有它的账。”');gotEgg('hub_coffee');}},
       {x:22,y:6,r:16,label:'点唱机',use:async()=>{Hall.track=((Hall.track??-1)+1)%JUKE.length;const j=JUKE[Hall.track];sfx('ok');if(!MUS.on)musToggle();MUS.cur=null;toast('♪ '+j[1]);}},
@@ -8476,7 +8490,7 @@ function enterCase(c,fn){
 function goHall(at){
   if(MV_ON){try{MVM.stop();}catch(e){}}
   G.mode=null;G.role=null;MAP=null;G.overlay=null;IRIS=null;listeners.length=0;G.lock=0;
-  $('dlg').hidden=true;$('over').hidden=true;$('title').hidden=true;$('mv').hidden=true;MV_ON=false;
+  $('dlg').hidden=true;$('over').hidden=true;$('title').hidden=true;$('mv').hidden=true;MV_ON=false;LABEND=null;document.querySelectorAll('.tlab').forEach(e=>e.remove());
   setEdition('hall');Hall.start(at);
 }
 // 点唱机选的曲子优先
@@ -8537,6 +8551,91 @@ async function tlShareCard(kind,html){
 }
 window.__HUB.endCard=(...a)=>endCard(...a);window.__HUB.tlShare=(k,h)=>tlShareCard(k,h);
 
+
+// ================= 名词模式：金库 =================
+// 会客厅的金库大门通向这里：六个柜子，一个抽屉一个名词，打开就是那张“动手试一试”。
+// 只记“打开过没有”（和名词卡共用 lk2_labs），不打分、不分等级。没打开过的只写名字：先玩，后讲。
+const VAULT=[
+  {id:'book',name:'股票和账本',x:1,y:2,t:['股价','市值','上市','营收','利润','现金流','补贴','财报','市场预期']},
+  {id:'fund',name:'公司找钱',x:7,y:2,t:['融资','增发','股权质押','业绩指引','口径','同店销售','关联交易','回购','股权激励','机会成本']},
+  {id:'short',name:'做空',x:1,y:5,t:['做空','借券','保证金','保证金率','追加保证金','强平价','强制平仓','平仓','浮亏','杠杆','轧空','期权','做空报告']},
+  {id:'audit',name:'查账和出事',x:7,y:5,t:['审计','信息不对称','吹哨人','诽谤','熔断','停牌','退市','粉单市场','挤兑']},
+  {id:'again',name:'东山再起',x:1,y:8,t:['债务重组','临时清盘','集体诉讼','控制权','毒丸计划','供应链','私域','加盟','联名','价格战']},
+  {id:'retail',name:'散户',x:7,y:8,t:['分散投资','指数基金','止损','跳空','追涨杀跌']},
+];
+ROOMS.vault={name:'金库',rows:[
+  "wwwwwwwwwwww",
+  "WWWWWWWWWWWW",
+  "WBBBBWWBBBBW",
+  "FFFFFFFFFFFF",
+  "FFFFFFFFFFFF",
+  "FBBBBFFBBBBF",
+  "FFFFFFFFFFFF",
+  "FFFFFFFFFFFF",
+  "FBBBBFFBBBBF",
+  "FFFFFFFFFFFF",
+  "FFFFFxxFFFFF"]};
+const _dITv=drawInteriorTile;
+drawInteriorTile=function(ch,x,y,t){
+  if(!MAP||MAP.base!=='vault')return _dITv(ch,x,y,t);
+  const R=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(x+a,y+b,w,h);};
+  if(ch==='w'){R(0,0,16,16,'#1E242A');R(0,3,16,2,'#C9A24E');return;}
+  if(ch==='W'||(ch==='B'&&y<3*TS)){R(0,0,16,16,'#47505A');R(0,0,16,1,'#5A6470');R(0,0,1,16,'#39414A');R(2,2,1,1,'#7A8490');R(13,2,1,1,'#7A8490');R(2,13,1,1,'#7A8490');R(13,13,1,1,'#7A8490');if(y===2*TS)R(0,14,16,2,'#22282E');return;}
+  const a=((x>>4)+(y>>4))%2;R(0,0,16,16,a?'#5C5A50':'#66645A');R(0,0,16,1,'rgba(255,255,255,.08)');
+  if((x>>4)===5||(x>>4)===6){R(0,0,16,16,'#7A2228');R((x>>4)===5?0:14,0,2,16,'#C9A24E');}
+  if(ch==='x'){R(0,0,16,16,'rgba(255,217,138,.45)');R(0,13,16,3,'#FFD98A');}
+};
+function drawCabinet(c){ // 4 格宽的一柜子抽屉：5 列 3 排，拉开过的留着一条缝
+  const x=c.x*TS,y=c.y*TS-14,R=(a,b,w,h,k)=>{g.fillStyle=k;g.fillRect(x+a,y+b,w,h);};
+  R(0,0,64,30,'#22282E');R(0,0,64,2,'#C9A24E');R(0,29,64,1,'#12161A');
+  for(let i=0;i<15;i++){const a=2+(i%5)*12,b=3+Math.floor(i/5)*9,t=c.t[i];
+    if(!t){R(a,b,11,8,'#2C333A');continue;}
+    if(LABDONE.includes(t)){R(a,b,11,8,'#12161A');R(a+2,b,7,3,'#F2EBDA');R(a,b+3,11,5,'#B8925A');R(a+4,b+5,3,1,'#5A3A24');}
+    else{R(a,b,11,8,'#8A6A44');R(a+1,b+1,9,6,'#A07E50');R(a+5,b+3,1,2,'#2A1E16');}}
+  text(c.name,x+32-CAM.x,y-3-CAM.y,{size:6,col:'#F2D49A'});
+}
+const _rfxV=drawRoomFX;
+drawRoomFX=function(){if(!MAP||MAP.base!=='vault')return _rfxV();
+  [[3,44],[9,44],[6,104],[6,150]].forEach(([tx,y])=>{const x=tx*TS,gr=g.createRadialGradient(x,y,2,x,y,52);gr.addColorStop(0,'rgba(255,205,130,.16)');gr.addColorStop(1,'rgba(255,205,130,0)');g.fillStyle=gr;g.fillRect(x-52,y-52,104,104);});};
+function enterVault(){
+  RETURN={x:22*TS,y:3*TS+14};sfx('ok');
+  if(!REDUCED){const t0=performance.now(),v0=Hall.vault||0;const f=()=>{const u=Math.min(1,(performance.now()-t0)/350);Hall.vault=v0+u*Math.PI;if(u<1)requestAnimationFrame(f);};f();}
+  return fadeTo(async()=>{
+    const m=buildRoom('vault','vault');m.drawBG=panelBG('#14181C');
+    m.items=VAULT.map(c=>({x:c.x,y:c.y,draw:()=>drawCabinet(c)}));
+    m.spots=VAULT.map((c,i)=>({x:c.x+1.5,y:c.y+1,r:34,label:c.name,use:()=>vaultPanel(i)}));
+    MAP=m;P.x=6*TS;P.y=9*TS+12;P.dir='up';snapCam();
+    if(!LABDONE.length)setTimeout(()=>{if(MAP===m)toast('走到柜子前按调查');},500);
+  });
+}
+function vaultPanel(at){
+  return new Promise(res=>{
+    G.lock++;$('over').hidden=false;const oc=$('ocard');let cur=at,done=false;
+    const all=VAULT.reduce((n,c)=>n+c.t.length,0),cnt=l=>l.filter(t=>LABDONE.includes(t)).length;
+    const fin=()=>{if(done)return;done=true;listeners.splice(listeners.indexOf(fn),1);$('over').hidden=true;G.lock--;res();};
+    const draw=(focus,keep)=>{const c=VAULT[cur],top=keep?oc.scrollTop:0,n=VAULT.reduce((s,v)=>s+cnt(v.t),0);
+      oc.innerHTML=`<span class="eyebrow">金库 · 打开过 ${n} / ${all}</span>
+        <div class="vtabs">${VAULT.map((v,i)=>`<button data-tab="${i}" aria-pressed="${i===cur}">${v.name}<small>${cnt(v.t)} / ${v.t.length}</small></button>`).join('')}</div>
+        <p class="muted">${n===all?'每个抽屉你都打开过了。想再玩哪个都行。':'一个抽屉一个词，大约 1 分钟。先动手，再告诉你它是什么意思。'}</p>
+        <div class="vlist">${c.t.map(t=>{const d=LABDONE.includes(t);return `<button data-term="${t}" class="${d?'open':''}"><b>${t}</b><small>${d?'✓ 打开过 · '+TERMS[t]:'还没打开'}</small></button>`;}).join('')}</div>
+        <div class="btns"><button class="btn primary" data-close>关上柜子</button></div>`;
+      oc.scrollTop=top;
+      oc.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{cur=+b.dataset.tab;sfx('ok');draw();});
+      oc.querySelectorAll('[data-term]').forEach(b=>b.onclick=()=>{const t=b.dataset.term;sfx('ok');LABEND=()=>{if(!done)draw(t,true);};openLab(t,b);});
+      oc.querySelector('[data-close]').onclick=fin;
+      const f=focus&&oc.querySelector(`[data-term="${focus}"]`);(f||oc.querySelector('[data-term]')).focus({preventScroll:!f});};
+    const fn=k=>{
+      if(k==='escape'||k==='q'){fin();return true;}
+      if(/^[1-6]$/.test(k)){cur=+k-1;draw();return true;}
+      if(k==='arrowleft'||k==='a'||k==='arrowright'||k==='d'){cur=(cur+(k==='arrowleft'||k==='a'?5:1))%6;draw();return true;}
+      if(k==='arrowup'||k==='w'||k==='arrowdown'||k==='s'){const bs=[...oc.querySelectorAll('[data-term],[data-close]')],i=bs.indexOf(document.activeElement);bs[clamp(i+(k==='arrowup'||k==='w'?-1:1),0,bs.length-1)].focus();return true;}
+      if(['e',' ','enter'].includes(k)){const b=document.activeElement;if(b&&oc.contains(b)&&b.click)b.click();return true;}
+      return k!=='tab';
+    };
+    listeners.push(fn);refreshDict();oc.classList.remove('ending');draw();
+  });
+}
+window.__VAULT={VAULT,enter:enterVault,panel:vaultPanel};
 
 // ================= 启动 =================
 buildAllSprites();buildExtraSprites();
