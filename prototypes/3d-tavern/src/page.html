@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>换作是你 · 3D 样品</title>
+<meta name="claude:search" content="《换作是你》3D 样品：一段能走动的网页小游戏，也叫 3D 酒馆拍卖、郁金香泡沫试玩。玩家是一只戴红贝雷帽的三花猫，走过 1637 年下雪的荷兰运河街，进“金葡萄”酒馆参加一场价钱一降再降的郁金香拍卖，决定要不要举手。画面像荷兰油画，烛光、壁炉、积雪。手机用拖动，电脑用 WASD。">
+<style>
+/*FONT*/
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0c0a0c;color:#f3ead8;font-family:NSC,"Noto Serif SC","Songti SC",STSong,serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible{outline:2px solid #ffd27a;outline-offset:3px}
+.ui{position:fixed;z-index:2;transition:opacity .5s}
+#load{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#0c0a0c;text-align:center;line-height:1.9;transition:opacity .9s;font-size:16px;color:#cdbfa5}
+#load.gone{opacity:0;pointer-events:none}
+/* 封面 */
+#title{left:max(6vw,env(safe-area-inset-left));top:50%;transform:translateY(-50%);pointer-events:none;opacity:0}
+body::before{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .6s;background:linear-gradient(90deg,rgba(14,9,12,.72),rgba(14,9,12,.3) 32%,transparent 52%)}body[data-m=title]::before{opacity:1}body[data-m=title] #title{opacity:1}body[data-m=title] #title button{pointer-events:auto}
+#title h1{font-weight:900;font-size:clamp(52px,7.4vw,104px);line-height:1.08;letter-spacing:.04em;color:#f6d48c;text-shadow:0 2px 26px rgba(10,8,14,.7)}
+#title h2{font-weight:400;font-size:clamp(21px,2.4vw,34px);margin:.35em 0 1.5em;letter-spacing:.08em;text-shadow:0 1px 14px rgba(10,8,14,.9)}
+#start{pointer-events:auto;font-weight:700;font-size:20px;letter-spacing:.12em;padding:14px 34px;background:#f1d08a;color:#24170d;border-radius:3px;box-shadow:0 6px 30px rgba(0,0,0,.35)}
+#start:hover{background:#ffe2a4}
+#title small{display:block;margin-top:18px;font-size:14px;letter-spacing:.04em;color:#e2d8c6;text-shadow:0 1px 8px #000,0 0 3px #000}
+/* 走动时 */
+#goal{left:max(18px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));max-width:min(440px,calc(100vw - 128px));font-size:16px;line-height:1.55;text-shadow:0 1px 8px #000,0 0 3px rgba(0,0,0,.8);opacity:0;pointer-events:none;padding-left:14px;border-left:3px solid #f1d08a}
+#goal.on{opacity:1}
+#hint{left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:92vw;text-align:center;font-size:15px;opacity:0;pointer-events:none;text-shadow:0 1px 8px #000,0 0 3px #000}
+#hint.on{opacity:.95}body:not([data-m=play]) #hint{opacity:0}
+#act{left:50%;bottom:22%;transform:translate(-50%,10px);opacity:0;pointer-events:none;padding:12px 26px;font-size:18px;font-weight:700;letter-spacing:.06em;background:rgba(26,17,12,.86);border:1px solid #d9a944;border-radius:3px;white-space:nowrap;transition:opacity .2s,transform .2s}
+#act.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+#act kbd{font:inherit;font-size:14px;color:#24170d;background:#f1d08a;border-radius:2px;padding:1px 8px;margin-right:10px}
+@media(pointer:coarse){#act kbd,#raise kbd{display:none}#act{left:auto;right:max(20px,env(safe-area-inset-right));bottom:max(96px,calc(env(safe-area-inset-bottom) + 80px));transform:translate(0,10px);min-height:56px}#act.on{transform:none}}
+#joy{position:fixed;z-index:3;width:108px;height:108px;margin:-54px 0 0 -54px;border:1.5px solid rgba(255,240,214,.5);border-radius:50%;background:rgba(20,14,12,.2);opacity:0;pointer-events:none}
+#joy.on{opacity:1}#joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,236,200,.75)}
+/* 对话 */
+#say{left:0;right:0;bottom:0;padding:70px max(24px,calc(50vw - 380px)) max(36px,calc(env(safe-area-inset-bottom) + 24px));background:linear-gradient(transparent,rgba(9,6,6,.86) 55%);opacity:0;pointer-events:none;transition:opacity .25s;min-height:190px;cursor:pointer}
+#say.on{opacity:1;pointer-events:auto}#say.auto{pointer-events:none}
+#say b{display:block;font-weight:700;font-size:15px;letter-spacing:.1em;color:#f1c56d;margin-bottom:6px;min-height:0}
+#say p{font-size:clamp(19px,2vw,24px);line-height:1.65;text-wrap:pretty}
+#say.nar p{color:#e4dac8}#say:not(.auto)::after{content:"";position:absolute;right:max(24px,calc(50vw - 380px));bottom:34px;width:11px;height:11px;border:solid #f1c56d;border-width:0 2px 2px 0;transform:rotate(45deg);animation:b 1.2s infinite}
+@keyframes b{50%{transform:translateY(5px) rotate(45deg)}}@media(prefers-reduced-motion:reduce){#say::after{animation:none!important}}
+body[data-m=show] #say{padding-bottom:max(124px,calc(env(safe-area-inset-bottom) + 112px))}body[data-m=show] #say::after{bottom:122px!important}
+#cost{left:50%;top:max(24px,env(safe-area-inset-top));transform:translateX(-50%);font-weight:900;font-size:clamp(44px,6vw,76px);font-variant-numeric:tabular-nums;color:#fbe6bb;text-shadow:0 2px 20px #000;opacity:0;pointer-events:none}
+#cost.on{opacity:1}
+#raise{left:50%;bottom:max(34px,calc(env(safe-area-inset-bottom) + 24px));transform:translateX(-50%);z-index:4;min-width:200px;min-height:64px;font-size:24px;font-weight:900;letter-spacing:.3em;padding:12px 30px 12px 38px;background:#f1d08a;color:#24170d;border-radius:3px;opacity:0;pointer-events:none;box-shadow:0 6px 34px rgba(0,0,0,.5)}
+#raise.on{opacity:1;pointer-events:auto}#raise kbd{font:400 14px NSC,serif;letter-spacing:0;margin-left:4px;opacity:.7}
+/* 右上角 */
+#more{right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));padding:0 16px;font-size:15px;background:rgba(20,14,12,.62);border:1px solid rgba(241,208,138,.4);border-radius:3px;z-index:6}
+#panel{right:max(14px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 52px);z-index:6;width:min(288px,calc(100vw - 28px));padding:10px 16px 14px;background:rgba(24,16,12,.94);border:1px solid rgba(241,208,138,.4);border-radius:3px;opacity:0;visibility:hidden;font-size:15px}
+#panel.on{opacity:1;visibility:visible}#panel>button{display:flex;width:100%;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(241,208,138,.16)}
+#panel>button::after{content:"关";color:#a9997f}#panel>button[aria-pressed=true]::after{content:"开";color:#f1c56d}
+#time{display:flex;gap:6px;padding:10px 0}#time button{flex:1;border:1px solid rgba(241,208,138,.3);border-radius:3px}#time button[aria-pressed=true]{background:#f1d08a;color:#24170d;font-weight:700}
+#fps{color:#b9aa90;font-size:14px;padding-top:4px}
+/* 结尾 */
+#endcard{left:0;right:0;bottom:0;padding:120px 24px max(48px,calc(env(safe-area-inset-bottom) + 32px));text-align:center;background:linear-gradient(transparent,rgba(9,6,6,.9) 50%);opacity:0;pointer-events:none;transition:opacity 1.2s}
+body[data-m=end] #endcard{opacity:1;pointer-events:auto}
+#endcard h2{font-weight:900;font-size:clamp(28px,4vw,46px);color:#f6d48c;letter-spacing:.04em;text-wrap:balance}#endcard p{margin:14px auto 24px;max-width:32em;line-height:1.75;font-size:16px;color:#e4dac8;text-wrap:pretty}
+#endcard button{font-size:17px;font-weight:700;padding:12px 26px;margin:5px;border:1px solid #d9a944;border-radius:3px}#endcard #walk{background:#f1d08a;color:#24170d}
+@media(max-aspect-ratio:4/5){body::before{background:linear-gradient(rgba(14,9,12,.5),transparent 34%)}#title{top:auto;left:0;right:0;top:max(64px,calc(env(safe-area-inset-top) + 56px));transform:none;text-align:center;bottom:max(40px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center}#title h1{font-size:clamp(56px,17.5vw,92px)}#title h2{margin-bottom:auto}#title small{max-width:19em;line-height:1.6}}
+@media(max-height:480px){#title h1{font-size:46px}#title h2{margin:.2em 0 .8em}#say{min-height:130px}#raise{min-height:52px;bottom:14px}body[data-m=show] #say{padding-bottom:78px}#act{bottom:30px}#endcard{padding-top:50px;padding-bottom:16px}#endcard p{margin:6px auto 10px}}
+</style></head>
+<body data-m="load"><canvas id="c" tabindex="-1" aria-label="3D 场景：1637 年的哈勒姆"></canvas>
+<div id="title" class="ui"><h1>换作是你</h1><h2>会举手吗？</h2><button id="start">走近看看</button><small>3D 样品 · 走完大约三四分钟</small></div>
+<div id="goal" class="ui" role="status"></div><div id="hint" class="ui"></div><button id="act" class="ui"><kbd>E</kbd><span></span></button><div id="joy"><i></i></div>
+<div id="cost" class="ui"></div><div id="say" class="ui" aria-live="polite"><b></b><p></p></div><button id="raise" class="ui">举手<kbd>E</kbd></button>
+<button id="more" class="ui" aria-expanded="false" aria-controls="panel">画面</button>
+<div id="panel" class="ui"><div id="time"><button data-k="dusk" aria-pressed="true">黄昏</button><button data-k="night" aria-pressed="false">夜里</button><button data-k="day" aria-pressed="false">白天</button></div><button id="oil" aria-pressed="true">油画笔触</button><button id="snow" aria-pressed="true">下雪</button><button id="snd" aria-pressed="true">声音</button><div id="fps"></div></div>
+<div id="endcard" class="ui"><h2></h2><p>3D 样品到这里。拍卖一降再降、没人举手，出自当年的讽刺小册子，细节可能有加工；酒馆里的人是虚构的。</p><button id="walk">在屋里走走</button><button id="again">从头再来</button></div>
+<div id="load"><p>雪还在下……</p></div>
+<script>/*JS*/</script></body></html>
