@@ -1,0 +1,7 @@
+{
+  "name": "finance-game-robust",
+  "private": true,
+  "description": "不卡死、不丢进度的检查",
+  "scripts": { "test": "node run.js" },
+  "dependencies": { "playwright-core": "1.63.0" }
+}
