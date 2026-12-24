@@ -119,6 +119,7 @@ p{margin:0}
 .kv b{font-family:var(--mono);font-weight:400;font-size:22px;line-height:1.1}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .btn{font:inherit;font-size:14px;background:#243346;color:#F2EFE4;border:2px solid #F2EFE4;padding:7px 14px;cursor:pointer;box-shadow:3px 3px 0 rgba(0,0,0,.45)}
+@media (pointer:coarse){.btn{min-height:44px}}
 .btn.primary{background:#E2A85C;color:#1A2433;border-color:#F4D29C}
 .btn:hover,.btn:focus-visible{outline:none;transform:translate(-1px,-1px);box-shadow:4px 4px 0 rgba(0,0,0,.5)}
 .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,0,0,.5)}
@@ -7844,42 +7845,57 @@ const Trader={
 
 // ================= 视角 B：印刷商 · 罗曼（原型：哈勒姆印刷商阿德里安·罗曼） =================
 // 核心：写得真，还是卖得好。教：信息来源、传言怎么变成“历史”、事实和夸张。
+// 做法：不讲道理，让代价自己说话。听来的话不花时间，去问清楚要花一件事；赊的纸钱开春要还；
+// 第一本印出去的话会变个样子传回来，还能再印进第二本。游戏不提示哪条是假的，最后翻档案才对账。
 const PR_TERMS=['信息来源','传言','泡沫','风中交易','更大的傻瓜','信用'];
 const PMAT={
   wine:{t:'每签一笔，买家付 2.5% 的“酒钱”，最多 3 盾',truth:'真',sell:1,src:'party',who:'酒馆老板'},
   merch:{t:'学院里坐的，大多是商人和手艺人师傅，彼此都认识',truth:'真',sell:1,src:'eye',who:'你亲眼看到'},
-  chimney:{t:'连扫烟囱的、女仆都挤进酒馆买花',truth:'夸张',sell:3,src:'hear',who:'女招待听客人说'},
+  chimney:{t:'连扫烟囱的、女仆都挤进酒馆买花',truth:'夸张',sell:3,src:'hear',who:'女招待听客人说',chk:'挨桌问过：烤面包的、卖布的、箍桶的',ck:'挨桌问过，没碰到'},
   pauw:{t:'保乌老爷出 3000 盾都不卖他的“永远的奥古斯都”',truth:'真',sell:2,src:'party',who:'保乌老爷本人'},
   weak:{t:'最漂亮的条纹花一代比一代弱，小球根越长越少',truth:'真',sell:1,src:'party',who:'花农'},
-  onion:{t:'一个水手把值一船钱的球根当洋葱吃了，被关进大牢',truth:'编的',sell:3,src:'hear',who:'水手的表哥的朋友'},
-  barter:{t:'有人拿两车小麦、四头牛……一大车东西，换了一个球根',truth:'夸张',sell:3,src:'hear',who:'报价的小贩'},
+  onion:{t:'一个水手把值一船钱的球根当洋葱吃了，被关进大牢',truth:'编的',sell:3,src:'hear',who:'水手的表哥的朋友',chk:'找到了那个朋友：他说是听码头上的水手讲的',ck:'问过，绕回了水手那儿'},
+  barter:{t:'有人拿两车小麦、四头牛……一大车东西，换了一个球根',truth:'夸张',sell:3,src:'hear',who:'报价的小贩',chk:'旧传单上写的是：2500 盾能买这么多东西，或者一个总督球根',ck:'看过原来的传单'},
   slate:{t:'一磅普通的 Switsers，一个月从 125 盾涨到 1500 盾',truth:'真',sell:2,src:'eye',who:'酒馆的石板'},
+  wind:{t:'花商亚伯拉罕手里有八份合同，一个球根也没见过',truth:'真',sell:2,src:'party',who:'亚伯拉罕本人'},
   loom:{t:'织布匠彼得卖了织布机去买花',truth:'真',sell:2,src:'party',who:'彼得本人'},
-  street:{t:'整条街的织工都卖了织布机',truth:'夸张',sell:3,src:'hear',who:'彼得的邻居'},
+  street:{t:'整条街的织工都卖了织布机',truth:'夸张',sell:3,src:'hear',who:'彼得的邻居',chk:'到巷子里听过：左边在织布，右边也在织布',ck:'去巷子里听过'},
   auction:{t:'2 月 3 日，拍卖人一降再降，没有一个人举手',truth:'真',sell:2,src:'eye',who:'你亲眼看到'},
-  canal:{t:'有个花商赔光家产，跳了运河',truth:'编的',sell:3,src:'hear',who:'码头上的人'},
+  canal:{t:'有个花商赔光家产，跳了运河',truth:'编的',sell:3,src:'hear',who:'码头上的人',chk:'沿着码头问过：人人都听说了，没人说得出名字',ck:'问过，没人知道名字'},
   meeting:{t:'花商们开大会，想付一成就把合同了结',truth:'真',sell:1,src:'party',who:'市政厅的书记员'},
 };
-const SRC_NAME={eye:'亲眼看到',party:'当事人说',hear:'听人说'};
+// 第一本里的话，十天后在集市上变成的样子（可以再记进本子，印进第二本）
+const ECHO={onion:'那个吃了球根的水手，在牢里关了半年',barter:'有一家人拿房子换了一个球根，现在睡在马厩里',chimney:'连要饭的都在赊账买花',
+  street:'哈勒姆的织布机全停了，一匹布都买不到',loom:'有个织布匠卖了织布机，全家都在讨饭',canal:'一个礼拜，运河里捞上来七个花商',
+  pauw:'保乌老爷家的球根，要四个人拿着枪守',slate:'有人早上买、晚上卖，一天赚了一栋房子',auction:'拍卖那晚，有个花商当场断了气'};
+Object.entries(ECHO).forEach(([k,t])=>{PMAT['e_'+k]={t,truth:'编的',sell:3,src:'print',who:'集市上的人'};});
+const SRC_NAME={eye:'亲眼看到',party:'当事人说',hear:'听人说',print:'书上看来的'};
+const PAPER=300; // 赊的纸钱（设定，不是史实）
 const D_DEC10=TD(1636,12,10),D_JAN15=TD(1637,1,15),D_MAR1=TD(1637,3,1);
 const Printer={
   kind:'printer',
   start(){
     tlStartCommon();G.mode='printer';G.role=Printer;P.spr='roman';G.cur='ƒ';
-    G.state={day:D_DEC10,ch:'look',ap:3,turnsLeft:1,turn:0,events:[],over:false,cash:200,mats:[],used:[],books:[],sheets:0,flyer:0,met:{},visit:{},eggs:[],flags:{}};
+    G.state={day:D_DEC10,ch:'look',ap:3,turnsLeft:1,turn:0,events:[],over:false,cash:60,mats:[],used:[],books:[],sheets:0,flyer:0,chk:{},paid:null,fate:null,met:{},visit:{},eggs:[],flags:{}};
     MAP=buildRoom('print','print');const ex=findTile('x');P.x=ex.x*TS+8;P.y=(ex.y-2)*TS+2;P.dir='up';
     const b=BUILDINGS.find(b=>b.id==='print');RETURN={x:(b.x+b.door)*TS+8,y:(b.y+b.h)*TS+10};
     this.setupRoom(MAP);snapCam();this.intro();
   },
   async intro(){
-    await card(`<span class="eyebrow">印刷商 · 罗曼</span><h2>1636 年 12 月 10 日 · 哈勒姆</h2><p>你是印刷商罗曼。你不买花，你<b>印东西</b>：价目单、传单、小册子。</p><p>全城都在谈郁金香。你打算把听到、看到的事记下来，以后编成一本小册子。</p><p>每条“素材”都会记下它是从哪儿来的：<b>亲眼看到</b>、<b>当事人说</b>，还是<b>听人说</b>。是真是假，现在还不知道。</p>`,[{label:'出门找素材',primary:1}]);
+    await card(`<span class="eyebrow">印刷商 · 罗曼</span><h2>1636 年 12 月 10 日 · 哈勒姆</h2><p>你是印刷商罗曼。你不买花，你<b>印东西</b>：价目单、传单、小册子。</p><p>全城都在谈郁金香。你打算把听到、看到的事记下来，以后编成一本小册子。</p><p>每条“素材”都会记下它是从哪儿来的：<b>亲眼看到</b>、<b>当事人说</b>，还是<b>听人说</b>。是真是假，现在还不知道。</p><p>这一冬的纸是赊来的。开春，纸商会来收 <b>${PAPER} 盾</b>。你手里有 60 盾。</p>`,[{label:'出门找素材',primary:1}]);
     await say('罗曼','（印刷机还是温的。昨天印的价目单，今天就过时了。）','roman');
   },
   price(){return tpx('sw');},
   canEndTurn(){return ['look','mania'].includes(G.state.ch);},
   has(k){return G.state.mats.includes(k);},
   async addMat(k){const S=G.state;if(this.has(k))return;S.mats.push(k);sfx('coin');const m=PMAT[k];
-    await card(`<span class="eyebrow">记下一条素材 · ${S.mats.length}</span><h2 style="font-size:20px">${m.t}</h2><p class="muted">来源：${m.who}（${SRC_NAME[m.src]}）</p>`,[{label:'收进本子',primary:1}]);},
+    await card(`<span class="eyebrow">记下一条素材 · ${S.mats.length}</span><h2 style="font-size:20px">${m.t}</h2><p class="muted">来源：${m.src==='eye'?SRC_NAME.eye:`${m.who}（${SRC_NAME[m.src]}）`}</p>`,[{label:'收进本子',primary:1}]);},
+  // 听来的话，可以花一件事去问清楚。问到什么就写什么，不替玩家下结论
+  async dig(k,who,prompt,label,fn,spr){const S=G.state;S.chk=S.chk||{};
+    if(!this.has(k)||S.chk[k]||S.used.includes(k)||S.ap<1||!['look','mania','write'].includes(S.ch))return false;
+    const c=await choose(who,prompt,[{label,sub:'花一件事'},{label:'算了'}],spr);if(c!==0)return false;
+    S.chk[k]=1;await fn();toast('本子上添了一行小字');await spend(1,'问了一圈');return true;},
+  srcLine(k){const S=G.state,m=PMAT[k];return `${m.src==='eye'?'':m.who+' · '}${SRC_NAME[m.src]}${(S.chk||{})[k]?`<br>${m.chk}`:''}`;},
   goalText(){const t=this.tasks().find(t=>t.req&&!t.done);return t?`当前目标：${t.where?'【'+bName(t.where)+'】':''}${t.text}`:'这回合想做的都做了，可以结束回合。';},
   chapterName(){return {look:'第一章 · 看热闹',mania:'第一章 · 看热闹（1 月）',fall:'第二章 · 2 月 3 日',write:'第三章 · 小册子',done:'结局'}[G.state.ch];},
   turnInfo(){const S=G.state;if(S.ch==='look')return{deadline:D_JAN15,left:S.turnsLeft};if(S.ch==='mania')return{deadline:D_FEB3,left:S.turnsLeft};return{deadline:S.day+1,left:1};},
@@ -7896,6 +7912,7 @@ const Printer={
       if(!this.has('barter'))L.push({text:'教堂广场上有个报价的小贩',where:'stall'});
       if(S.ch==='mania'&&!this.has('loom'))L.push({text:'听说织布匠彼得要干件大事',where:'pieter'});
       L.push({text:`印价目单卖给花商（这回合${S.visit['sheet'+S.turn]?'印过了':'还没印'}）`,where:'print',done:!!S.visit['sheet'+S.turn]});
+      {const n=S.mats.filter(k=>PMAT[k].src==='hear'&&!(S.chk||{})[k]).length;if(n)L.push({text:`本子里有 ${n} 条是听来的。想问清楚，就再去找说的人`});}
       L.push({text:'结束回合'});
     }
     if(S.ch==='fall'){
@@ -7913,35 +7930,41 @@ const Printer={
   mapSpots(){const S=G.state;return S.ch==='mania'?['quay','stall','pieter']:['quay','stall'];},
   hud(){const S=G.state;return `<span>${dateStr(S.day)}</span><span><span class="lab">一磅 Switsers</span><b class="big">ƒ${tpx('sw')}</b></span>
       ${['look','mania','write'].includes(S.ch)?`<span><span class="lab">本回合</span><b style="color:#F4D29C">${apPips()}</b></span>`:''}
-      <span><span class="lab">素材</span><b>${S.mats.length}</b></span><span><span class="lab">现钱</span><b>${Math.round(S.cash)}</b></span>${S.books.length?`<span><span class="lab">卖出</span><b>${S.books.reduce((a,b)=>a+b.copies,0)}</b>本</span>`:''}
+      <span><span class="lab">素材</span><b>${S.mats.length}</b></span><span><span class="lab">${S.ch==='done'?'现钱':'现钱 / 纸钱'}</span><b>${Math.round(S.cash)}</b>${S.ch==='done'?'':' / '+PAPER}</span>${S.books.length?`<span><span class="lab">卖出</span><b>${S.books.reduce((a,b)=>a+b.copies,0)}</b>本</span>`:''}
       <span class="goal">${this.goalText()}</span>`;},
   menu(){return [{label:'素材本',sub:`记了 ${G.state.mats.length} 条`,fn:()=>this.notebook()},{label:'结束回合',disabled:!this.canEndTurn(),fn:()=>askEndTurn()}];},
-  async notebook(){const S=G.state;await card(`<span class="eyebrow">素材本</span><h2>我听到、看到的</h2><div class="cmp t3"><div class="cmp-h"><span>素材</span><span>来源</span><span></span></div>${S.mats.map(k=>`<div class="cmp-r"><b>${PMAT[k].t}</b><span>${PMAT[k].who}</span><span>${SRC_NAME[PMAT[k].src]}</span></div>`).join('')||'<p class="muted">还是空的。</p>'}</div>`);},
+  async notebook(){const S=G.state;await card(`<span class="eyebrow">素材本</span><h2>我听到、看到的</h2><div class="cmp t3"><div class="cmp-h"><span>素材</span><span>来源</span><span></span></div>${S.mats.map(k=>`<div class="cmp-r"><b>${PMAT[k].t}</b><span>${PMAT[k].who}${(S.chk||{})[k]?`<br>${PMAT[k].chk}`:''}</span><span>${SRC_NAME[PMAT[k].src]}</span></div>`).join('')||'<p class="muted">还是空的。</p>'}</div>`);},
   setupTown(m){
     const S=G.state;m.npcs=[];m.spots=[];
     m.npcs.push(tlNPC({id:'crier',name:'报价的小贩',spr:'crier',tx:27,ty:9,dir:'down',talk:async()=>{
       if(S.ch==='write'){await say('小贩','新到的讽刺画！猴子穿着贵族衣服炒郁金香！一张两个铜板！','crier');await tlEgg('monkey','小贩',['（画上的猴子在花上撒尿、在法庭上吵架、被抬进坟墓。画家把炒花的人都画成了猴子。）'],'crier');return;}
-      if(this.has('barter')){await say('小贩','价目单！价目单！','crier');return;}
+      const old=()=>this.dig('barter','小贩','（他的箱子底下，压着一张旧传单。）','买下那张旧传单看看',async()=>{await say('旧传单','2500 盾，能买什么？<br>两车小麦，四头牛，八头猪，十二只羊，两桶酒，一千磅奶酪，一张床，一套衣服。<br>或者，一个总督球根。');},'crier');
+      if(this.has('barter')){if(!await old())await say('小贩','价目单！价目单！','crier');return;}
       await say('小贩','有人拿两车小麦、四头牛、八头猪、十二只羊、两桶酒、一千磅奶酪、一张床、一套衣服，换了一个总督球根！','crier');
-      await say('罗曼','真有人这么换了？','roman');await say('小贩','呃……我是说，2500 盾能买这么多东西。你记下来也行，听着多带劲！','crier');
-      await this.addMat('barter');}}));
+      await say('罗曼','谁换的？','roman');await say('小贩','价目单两个铜板。问话，另算。','crier');
+      await this.addMat('barter');await old();}}));
     if(S.ch==='mania'&&!this.has('loom'))m.npcs.push(tlNPC({id:'pieter',name:'织布匠彼得',spr:'pieter',tx:10,ty:19,dir:'down',talk:async()=>{
       await say('彼得','罗曼！我把织布机卖了，换了两磅 Switsers 的合同。开春我就发财了！','pieter:happy');await this.addMat('loom');
-      await say('邻居大婶','哼，你写下来：整条街的织工都把织布机卖了！','w1');await say('罗曼','（彼得家左右两边，织布机的声音明明还在响。）','roman');await this.addMat('street');await spend(1,'和彼得聊了聊');}}));
+      await say('邻居大婶','哼，你写下来：整条街的织工都把织布机卖了！','w1');await say('罗曼','整条街？','roman');await say('邻居大婶','差不多吧！','w1');await this.addMat('street');
+      const t0=S.turn,c0=S.ch;await spend(1,'和彼得聊了聊');if(S.turn!==t0||S.ch!==c0)return;
+      await this.dig('street','邻居大婶','（她提着水桶进屋去了。巷子就在旁边。）','到巷子里站一会儿',async()=>{await say('','（左边那家，织布机在响。）');await say('','（右边那家，也在响。）');},'w1');}}));
     tlTownExtras(m,{sailorTalk:async()=>{
-      if(S.ch==='write'&&!this.has('canal')){await say('水手','听说没？有个花商赔光了家产，跳了运河！','sailor');await say('罗曼','哪个花商？叫什么名字？','roman');await say('水手','……这我哪知道。运河冻得那么结实，跳下去也得先凿个洞吧。','sailor');await this.addMat('canal');return;}
-      if(this.has('onion')){await say('水手','我知道的都说啦。','sailor');return;}
+      const canal=()=>this.dig('canal','水手','反正码头上都这么说。','沿着码头问一圈',async()=>{await say('卖鱼的','听说了！是个花商。叫什么来着……','w1');await say('搬货的','赔光了嘛。名字？你问那个水手去。','b2');},'sailor');
+      const onion=()=>this.dig('onion','水手','我表哥的朋友，就在那条运鲱鱼的船上当厨子。','上那条船问问',async()=>{await say('厨子','洋葱那个？真事！','b1');await say('罗曼','你看见的？','roman');await say('厨子','我听码头上那个水手讲的。','b1');},'sailor');
+      if(S.ch==='write'&&!this.has('canal')){await say('水手','听说没？有个花商赔光了家产，跳了运河！','sailor');await say('罗曼','哪个花商？叫什么名字？','roman');await say('水手','……这我哪知道。反正是个花商。','sailor');await this.addMat('canal');await canal();return;}
+      if(this.has('onion')){if(await onion()||await canal())return;await say('水手','我知道的都说啦。','sailor');return;}
       await say('水手','你是写东西的？我给你讲一个：有个水手在商人家里，把一个球根当洋葱，就着鲱鱼吃了！值一整船的钱！商人把他告进了大牢！','sailor');
-      await say('罗曼','你亲眼看见的？','roman');await say('水手','我表哥的朋友说的。','sailor');await this.addMat('onion');}});
+      await say('罗曼','你亲眼看见的？','roman');await say('水手','我表哥的朋友说的。','sailor');await this.addMat('onion');await onion();}});
   },
   setupRoom(m){
     const S=G.state;m.npcs=[];m.spots=[];
     if(m.base==='inn'){
       m.npcs.push(tlNPC({id:'gerrit',name:'老板赫里特',spr:'gerrit',tx:3,ty:2,dir:'down',talk:async()=>{await say('赫里特','买家每签一笔，付一笔的 2.5% 当酒钱，最多 3 盾。花涨花跌，我都赚酒钱。','gerrit');await this.addMat('wine');}}));
-      m.npcs.push(tlNPC({id:'katrijn',name:'女招待卡特琳',spr:'katrijn',tx:7,ty:4,dir:'down',wander:14,talk:async()=>{await say('卡特琳','你听说没？客人们说，连扫烟囱的、当女仆的都来买花了！','katrijn');await say('罗曼','（你看看屋里：坐着的都是布商、面包师、箍桶匠这些师傅。没看到扫烟囱的。）','roman');await this.addMat('chimney');}}));
+      m.npcs.push(tlNPC({id:'katrijn',name:'女招待卡特琳',spr:'katrijn',tx:7,ty:4,dir:'down',wander:14,talk:async()=>{if(this.has('chimney'))await say('卡特琳','还是那些话，一晚上能听八遍。','katrijn');else await say('卡特琳','你听说没？客人们说，连扫烟囱的、当女仆的都来买花了！','katrijn');await this.addMat('chimney');
+        await this.dig('chimney','卡特琳','客人那么多，你自己问嘛。','挨桌坐一坐，问问都是做什么的',async()=>{await say('酒客','我？烤面包的。','b1');await say('酒客','卖布的。','b2');await say('酒客','箍桶的。你呢，也来买花？','b3');},'katrijn');}}));
       ['abr','b1','b2','b3'].forEach((s,i)=>m.npcs.push(tlNPC({id:'cr'+i,name:i?'酒客':'花商亚伯拉罕',spr:s,tx:[12,2,4,11][i],ty:[6,6,8,8][i],dir:'up',talk:async()=>{await say(i?'酒客':'亚伯拉罕',['你也来买？不买就别挡着石板。','我是面包师，他是布商，那边是箍桶匠。都是老熟人。','我跟你说，下礼拜还要涨。','印刷商？给我们印张价目单吧。'][i],s);}})));
       if(S.ch==='fall')m.npcs.push(tlNPC({id:'auct',name:'拍卖人',spr:'auct',tx:11,ty:4,dir:'down'}));
-      m.spots.push({x:4,y:1,label:'石板上的价',use:async()=>{await say('石板',`Switsers　一磅　ƒ${tpx('sw')}<br>总督　一个　ƒ${tpx('vr')}`);if(S.ch==='mania')await this.addMat('slate');}});
+      m.spots.push({x:4,y:1,label:'石板上的价',use:async()=>{await say('石板',`Switsers　一磅　ƒ${tpx('sw')}<br>总督　一个　ƒ${tpx('vr')}`);if(S.ch==='fall')await this.addMat('slate');}});
     }
     if(m.base==='grow')m.npcs.push(tlNPC({id:'corn',name:'花农科内利斯',spr:'corn',tx:5,ty:3,dir:'down',talk:async()=>{if(this.has('weak')){await say('科内利斯','花还在地里。','corn');return;}
       await say('科内利斯','你们城里人买来卖去的花，都还在雪地里埋着呢。','corn');await say('科内利斯','怪的是，最漂亮的条纹花，小球根越长越少，一代比一代弱。','corn');await this.addMat('weak');
@@ -7967,16 +7990,18 @@ const Printer={
     return true;
   },
   async onEnter(id){const S=G.state;if(id==='inn'&&S.ch==='fall'&&!this.has('auction'))await this.watchAuction();
-    if(id==='inn'&&['look','mania'].includes(S.ch)){const k='inn'+S.turn;if(!S.visit[k]){S.visit[k]=1;if(S.ch==='look'){await say('罗曼','（屋里烟雾缭绕。你挑了个角落坐下，开始记。）','roman');await this.addMat('merch');}else{await say('罗曼','（石板上的数字，一个月涨了十几倍。）','roman');await this.addMat('slate');}await spend(1,'在酒馆坐了一晚');}}},
+    if(id==='inn'&&['look','mania'].includes(S.ch)){const k='inn'+S.turn;if(!S.visit[k]){S.visit[k]=1;if(S.ch==='look'){await say('罗曼','（屋里烟雾缭绕。你挑了个角落坐下，开始记。）','roman');await this.addMat('merch');}else{await say('亚伯拉罕','我手里有八份合同了！','abr:happy');await say('罗曼','花呢？','roman');await say('亚伯拉罕','什么花？','abr');await this.addMat('wind');}await spend(1,'在酒馆坐了一晚');}}},
   async press(){
     const S=G.state;
     if(S.ch==='fall'&&this.has('auction')&&!S.flyer)return this.flyerRush();
     if(S.ch==='write')return this.compose();
     if(S.visit['sheet'+S.turn]){await say('学徒','这回合的价目单已经印好啦。','kid');return;}
-    const c=await choose('印刷机','印一批价目单，卖给花商？',[{label:'印',sub:'花一件事，挣点钱'},{label:'不了'}]);
-    if(c!==0)return;
+    if(!this.canEndTurn()){await say('学徒','师傅，拍卖要开始了，回来再印吧。','kid');return;}
+    const big=S.ch==='mania';let n=1;
+    if(big){const c=await choose('学徒','师傅，石板一天擦三回，早上印的单子晚上就没用了。花商说有多少要多少。',[{label:'印双份，忙到半夜',sub:'花两件事，挣两份钱',disabled:S.ap<2},{label:'还是印平时那么多',sub:'花一件事'},{label:'今天不印'}],'kid');if(c===2||c<0)return;n=c===0?2:1;}
+    else{const c=await choose('印刷机','印一批价目单，卖给花商？',[{label:'印',sub:'花一件事，挣点钱'},{label:'不了'}]);if(c!==0)return;}
     const q=await timingBar('在金色那格按 E / 调查键');
-    const earn=Math.round(25+q*35);S.cash+=earn;S.sheets++;S.visit['sheet'+S.turn]=1;await say('学徒',`卖光了！挣了 ${earn} 盾。花商们说，价目单比花还抢手。`,'kid:happy');await spend(1,'印了价目单');
+    const earn=Math.round(25+q*35)*n;S.cash+=earn;S.sheets++;S.visit['sheet'+S.turn]=1;await say('学徒',`卖光了！挣了 ${earn} 盾。花商们说，价目单比花还抢手。`,'kid:happy');await spend(n,'印了价目单');
   },
   async chapter2(){const S=G.state;S.ch='mania';S.turnsLeft=1;S.chapterJump=true;
     await card(`<span class="eyebrow">1 月</span><h2>1637 年 1 月 15 日</h2><p>一磅 Switsers 从年底的 125 盾涨到 <b>${tpx('sw')} 盾</b>。你的价目单越印越多，也越来越快过时。</p>${tlChart('sw',D_DEC10,S.day)}`);},
@@ -7986,20 +8011,29 @@ const Printer={
   async watchAuction(){
     const S=G.state;G.lock++;
     await say('拍卖人','各位！一磅上好的 Switsers，从 1500 盾起！','auct');
+    G.lock--;await this.addMat('slate');G.lock++;
     for(const p of [1500,1100,700,350]){await say('拍卖人',`ƒ${p}……有人要吗？`,'auct'+(p<700?':worry':''));}
     G.lock--;
     await say('','（没有一只手举起来。花商们你看我、我看你。）');
-    await say('亚伯拉罕','罗曼……别把这个写出去。','abr:worry');
     await this.addMat('auction');
-    toast('赶回印刷铺！');
+    await say('亚伯拉罕','罗曼，借一步说话。','abr:worry');
+    const c=await choose('亚伯拉罕','今晚的事，先别印。等到明天中午。你给我们印价目单的钱，我现在就结：60 盾。',[{label:'收下钱，等到中午',sub:'现钱 +60'},{label:'回铺子，连夜印出来'}],'abr:worry');
+    if(c!==0){toast('赶回印刷铺！');return;}
+    S.hush=true;S.cash+=60;sfx('coin');
+    await card(`<span class="eyebrow">2 月 4 日 · 中午</span><h2>街上已经没人买花了</h2><p>亚伯拉罕天没亮就出了门。</p><p>${this.has('loom')?'彼得从你铺子门口走过，手里捏着两份新合同。清早有位体面的先生，便宜让给他的。':'后来听说，那天清早有位体面的先生，把手里的合同便宜让给了几个刚进城的人。'}</p>`);
+    await this.toWrite();
+    if(!MAP.outdoor){await fadeTo(async()=>{MAP=G.town;P.x=RETURN.x;P.y=RETURN.y;this.setupTown(MAP);snapCam();});}
+  },
+  async toWrite(){
+    const S=G.state;S.ch='write';S.day=D_MAR1;S.ap=3;S.turn++;
+    await card(`<span class="eyebrow">第三章 · 小册子</span><h2>1637 年 3 月 1 日</h2><p>花价跌到了零头。没人再来印价目单，可是人人都想读点什么。</p><p>你打算印<b>两本</b>，书名都想好了：《<b>真话嘴和贪财鬼的对话</b>》。</p><p>纸商捎了话：等你第二本印完，他就来收那 <b>${PAPER} 盾</b>。你现在有 <b>${Math.round(S.cash)} 盾</b>。</p>`);
   },
   async flyerRush(){
     const S=G.state;await say('罗曼','（天亮之前，把今晚的事印出来！）','roman');
     let q=0;for(let i=0;i<3;i++){q+=await timingBar(`第 ${i+1} 版 · 在金色那格按 E`);}
     S.flyer=Math.round(200+q*100);S.cash+=Math.round(S.flyer*.08);
-    await card(`<span class="eyebrow">2 月 4 日 · 天亮</span><h2>《哈勒姆的拍卖，没人举手》</h2><p>你一夜印了 <b>${S.flyer}</b> 张传单。花商们抢着看，然后谁也不再买花。</p><p class="muted">消息是你传出去的。可就算你不印，第二天大家也会知道。</p>`);
-    S.ch='write';S.day=D_MAR1;S.ap=3;S.turn++;
-    await card(`<span class="eyebrow">第三章 · 小册子</span><h2>1637 年 3 月 1 日</h2><p>花价跌到了零头。全城都在吵：合同还算不算数？</p><p>这正是印小册子的好时候。你打算印<b>两本</b>，书名都想好了：《<b>真话嘴和贪财鬼的对话</b>》。</p>`);
+    await card(`<span class="eyebrow">2 月 4 日 · 天亮</span><h2>《哈勒姆的拍卖，没人举手》</h2><p>你一夜印了 <b>${S.flyer}</b> 张。天刚亮，街上的人手里都拿着它。</p><p>${this.has('loom')?'彼得站在人群里，把那张纸看了三遍。他约好了人，今天早上再买两磅。他没有去。':'有个刚进城的人看完，把钱袋塞回了怀里。'}</p><p>亚伯拉罕从街对面走过去，没有看你。他欠的价目单钱，再也没有送来。</p>`);
+    await this.toWrite();
   },
   // ---- 排版：挑 3 条素材 + 口吻 ----
   compose(){
@@ -8008,8 +8042,8 @@ const Printer={
     if(!avail.length)return say('学徒','师傅，本子里的素材都用完了。去码头、去市政厅再转转吧。','kid');
     return new Promise(res=>{
       G.lock++;$('over').hidden=false;const pickd=new Set();
-      const draw=()=>{$('ocard').innerHTML=`<span class="eyebrow">排版 · 第 ${S.books.length+1} 本</span><h2>挑 3 条写进去</h2><p class="muted">每条素材只能用一次。读者喜欢越离奇越好的故事。</p>
-        <div class="cmp t3">${avail.map(k=>`<button class="opt ${pickd.has(k)?'sel':''}" data-k="${k}" style="text-align:left"><span>${pickd.has(k)?'☑':'☐'} ${PMAT[k].t}</span><small>${PMAT[k].who} · ${SRC_NAME[PMAT[k].src]}　${'★'.repeat(PMAT[k].sell)}</small></button>`).join('')}</div>
+      const draw=()=>{$('ocard').innerHTML=`<span class="eyebrow">排版 · 第 ${S.books.length+1} 本</span><h2>挑 3 条写进去</h2><p class="muted">每条只能用一次。★ 越多，越好卖。${S.cash<PAPER?`纸钱还差 <b>${Math.ceil(PAPER-S.cash)}</b> 盾。`:'纸钱已经够了。'}</p>
+        <div class="cmp t3">${avail.map(k=>`<button class="opt ${pickd.has(k)?'sel':''}" data-k="${k}" style="text-align:left"><span>${pickd.has(k)?'☑':'☐'} ${PMAT[k].t}</span><small>${'★'.repeat(PMAT[k].sell)}　${this.srcLine(k)}</small></button>`).join('')}</div>
         <div class="btns"><button class="btn primary" id="cmpGo" ${pickd.size===Math.min(3,avail.length)?'':'disabled'}>就这 ${pickd.size} 条</button></div>`;
         $('ocard').querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;if(pickd.has(k))pickd.delete(k);else if(pickd.size<3)pickd.add(k);draw();}));
         $('cmpGo').addEventListener('click',async()=>{if(pickd.size!==Math.min(3,avail.length))return;listeners.splice(listeners.indexOf(fn),1);$('over').hidden=true;G.lock--;await this.printBook([...pickd]);res();});};
@@ -8019,8 +8053,14 @@ const Printer={
   },
   async printBook(items){
     const S=G.state;
-    const t=await choose('口吻','用什么口吻写？',[{label:'劝世：贪心是罪',sub:'教堂和长辈爱看'},{label:'嘲笑：这群傻瓜',sub:'最好卖'},{label:'照实记录',sub:'最难卖'}],'roman');
-    const tone=['moral','mock','plain'][Math.max(0,t)],mult={moral:1.1,mock:1.35,plain:.8}[tone];
+    const TONES=[['moral','劝世：贪心是罪','教堂和长辈爱看'],['mock','嘲笑：这群傻瓜','最好卖'],['plain','照实记录','最难卖']],MUL={moral:1.1,mock:1.35,plain:.8};
+    let tone;
+    if(!S.books.length)tone=TONES[Math.max(0,await choose('口吻','用什么口吻写？',TONES.map(t=>({label:t[1],sub:t[2]})),'roman'))][0];
+    else{ // 第二本：上一本的反应已经看到了，问的是要不要照旧
+      const was=S.books[0].tone,rest=TONES.filter(t=>t[0]!==was),NEW={moral:'这回写得像布道',mock:'这回把他们写成傻瓜',plain:'这回听到什么写什么'};
+      const c=await choose('学徒',{moral:'师傅，上一本牧师夸了好几回。这本还那样写吗？',mock:'师傅，上一本集上的人笑了一路。这本还那样写吗？',plain:'师傅，上一本还剩一摞没卖掉。这本还那样写吗？'}[was],[{label:'照上一本那样写'},...rest.map(t=>({label:NEW[t[0]],sub:t[2]}))],'kid');
+      tone=c<=0?was:rest[c-1][0];}
+    const mult=MUL[tone];
     const sell=items.reduce((a,k)=>a+PMAT[k].sell,0),copies=Math.round(sell*mult*110+rand(-15,15));
     S.used.push(...items);S.books.push({items,tone,copies});S.cash+=Math.round(copies*.15);sfx('coin');
     await card(`<span class="eyebrow">印好了 · 第 ${S.books.length} 本</span><h2>《真话嘴和贪财鬼的对话》${S.books.length===1?'':'续篇'}</h2><ul class="steps">${items.map(k=>`<li class="on">${PMAT[k].t}</li>`).join('')}</ul><div class="grid2"><div class="kv"><span>卖出</span><b>${copies} 本</b></div><div class="kv"><span>挣了</span><b>${gld(copies*.15)}</b></div></div>`);
@@ -8029,29 +8069,54 @@ const Printer={
     else if(tone==='moral')await say('牧师','写得好，罗曼。贪心的人就该看看这个。','w2');
     else if(tone==='plain')await say('亚伯拉罕','你写的……倒是没瞎编。可惜没几个人爱看。','abr');
     if(items.includes('onion'))await say('水手','嘿！洋葱那个故事，是我讲的！现在全城都知道了！','sailor:happy');
+    if(S.books.length===1)await this.echo(items);
+    if(S.books.length>=2){await this.payPaper();await this.epilogue();return;}
     await spend(1,'印了一本小册子');
-    if(S.books.length>=2&&!S.over)await this.epilogue();
+  },
+  // 第一本里最离奇的那条，变了样子传回来
+  async echo(items){
+    const S=G.state,k=[...items].filter(k=>ECHO[k]).sort((a,b)=>PMAT[b].sell-PMAT[a].sell)[0];S.day+=10;
+    if(!k){await say('学徒','师傅，集上没什么人提咱们那本书。……倒是有个公证人买了一本，说要夹进卷宗里。','kid');return;}
+    await card(`<span class="eyebrow">${dateStr(S.day)} · 集市</span><h2>有人在讲故事</h2><p>你去买墨，旁边围了一圈人。中间那个说：</p><p>“听说了吗？${ECHO[k]}！”</p>`);
+    let c=await choose('讲故事的人','（大家听得直摇头，谁也不肯走。）',[{label:'问他：从哪儿听来的？'},{label:'记进本子'},{label:'买完墨就走'}],'crier');
+    if(c===0){S.asked=true;await say('讲故事的人','听来的？白纸黑字印着的！你去买一本《真话嘴和贪财鬼的对话》看看。','crier');
+      c=await choose('讲故事的人','（他的书翻得卷了边。）',[{label:'“那本书不是这么写的。”'},{label:'记进本子'}],'crier');
+      if(c===0){await say('讲故事的人','你又没看过。','crier');return;}}
+    if(c===1)await this.addMat('e_'+k);
+  },
+  // 纸商来收钱：前面每一步省下的、花掉的，都在这儿算总账
+  async payPaper(){
+    const S=G.state;S.ch='done';S.cash=Math.round(S.cash);
+    await say('纸商',`罗曼，这一冬的纸，${PAPER} 盾。`,'b3');
+    if(S.cash>=PAPER){S.cash-=PAPER;S.fate='keep';sfx('coin');await say('学徒',S.cash>=60?'师傅，还剩这么多！明天要不要再印一版？':'师傅，抽屉空了。……灯油我先垫着吧。',S.cash>=60?'kid:happy':'kid');return;}
+    const c=await choose('纸商',`（你把抽屉倒过来，一共 ${S.cash} 盾。）`,[{label:'让他搬走一台印刷机',sub:'铺子里一共两台'},{label:'先付这些，让学徒回家',sub:'省下他的工钱，慢慢还'}],'b3');
+    S.cash=0;S.fate=c===1?'boy':'press';
+    if(S.fate==='press')await say('学徒','他们搬走的是旧的那台。您的第一张价目单，就是它印的。','kid');
+    else await say('学徒','……那我把铅字擦完再走。','kid');
   },
   async epilogue(){
     const S=G.state;S.ch='done';
     const all=S.books.flatMap(b=>b.items);
-    const picked=[...all].sort((a,b)=>PMAT[b].sell-PMAT[a].sell).slice(0,3);S.legacy=picked;
-    await card(`<span class="eyebrow">两百年后 · 1841 年 · 伦敦</span><h2>一位记者买到了你的小册子</h2><p>苏格兰记者查尔斯·麦凯在写一本书，叫《大癫狂》。他在旧书摊找到了你的《对话》，挑了最精彩的几段写进去：</p><ul class="steps">${picked.map(k=>`<li class="on">${PMAT[k].t}</li>`).join('')}</ul><p>这本书卖了一百多年。从此，全世界都这样讲“郁金香狂热”。</p>`,[{label:'再往后',primary:1}]);
-    await card(`<span class="eyebrow">2007 年 · 哈勒姆档案馆</span><h2>一位历史学家去翻档案</h2><p>她查了公证记录、小额法庭和遗嘱，找到大约 <b>350</b> 个真正做过郁金香生意的人：大多是商人和手艺人师傅。她没有找到一个因为郁金香破产的人。</p><div class="cmp t3"><div class="cmp-h"><span>你写的</span><span>来源</span><span>档案里</span></div>${all.map(k=>`<div class="cmp-r"><b>${PMAT[k].t}</b><span>${SRC_NAME[PMAT[k].src]}</span><span class="${PMAT[k].truth==='真'?'down':'up'}">${PMAT[k].truth==='真'?'对得上':PMAT[k].truth}</span></div>`).join('')}</div>`,[{label:'看结局',primary:1}]);
-    this.ending();
+    // 真实的抄书链：1637 小册子 → 蒙廷（1670 年代）→ 贝克曼（1780 年代起）→ 麦凯（1841）。考证见 Garber 1989
+    const top=[...all].sort((a,b)=>PMAT[b].sell-PMAT[a].sell)[0],mine=PMAT[top].sell>=2,L=mine?PMAT[top]:PMAT.barter;S.legacy=mine?top:null;
+    const rows=[...(mine?[['1637','你的本子',L.who]]:[]),['1637',mine?'你印的小册子':'别家铺子的小册子','没有写'],['1670 年代','植物学家蒙廷的书','一本小册子'],['1780 年代','学者贝克曼的书','蒙廷的书'],['1841','麦凯的《大癫狂》','贝克曼的书']];
+    await card(`<span class="eyebrow">后来的两百年</span><h2 style="font-size:20px">${L.t}</h2>${mine?'':'<p>写花的人桌上摆着好几本小册子。他翻了翻你的，抄了别家的这一句。</p>'}<div class="cmp t3"><div class="cmp-h"><span>年份</span><span>写在哪里</span><span>从哪儿来的</span></div>${rows.map(r=>`<div class="cmp-r"><b>${r[0]}</b><span>${r[1]}</span><span>${r[2]}</span></div>`).join('')}</div><div class="fact">这条抄书的路是真的，《大癫狂》直到今天还在印。${mine?'抄的是哪一句，这一局由你决定。':'这一句，也真的被抄了下来。'}</div>`,[{label:'再往后',primary:1}]);
+    const from=k=>{const m=PMAT[k];return m.src==='print'?'从你上一本书里传出来的':m.src==='hear'?((S.chk||{})[k]?m.ck:'听人说，没去问'):SRC_NAME[m.src];};
+    await card(`<span class="eyebrow">2007 年 · 哈勒姆档案馆</span><h2>一位历史学家去翻档案</h2><p>她查了公证记录、小额法庭和遗嘱，找到大约 <b>350</b> 个真正做过郁金香生意的人：大多是商人和手艺人师傅。她没有找到一个因为郁金香破产的人。</p><div class="cmp t3"><div class="cmp-h"><span>你印的</span><span>你当时</span><span>档案里</span></div>${all.map(k=>`<div class="cmp-r"><b>${PMAT[k].t}</b><span>${from(k)}</span><span>${{真:'对得上',夸张:'没这么多',编的:'找不到'}[PMAT[k].truth]}</span></div>`).join('')}</div>`,[{label:'看结局',primary:1}]);
+    await this.ending();
   },
   async ending(){
     const S=G.state;S.over=true;
-    const all=S.books.flatMap(b=>b.items),tr=all.filter(k=>PMAT[k].truth==='真').length/Math.max(1,all.length),copies=S.books.reduce((a,b)=>a+b.copies,0);
-    const legacyFake=(S.legacy||[]).filter(k=>PMAT[k].truth!=='真').length;
-    const name=tr>=.99?'老实的记录者':tr>=.6?(copies>1100?'又真又好卖':'大体靠谱的作者'):legacyFake>=2?'传说制造机':'畅销书作家';
-    const gr=v=>v>=.99?'S':v>=.8?'A':v>=.6?'B':v>=.4?'C':'D';const sg=copies>=1300?'S':copies>=1100?'A':copies>=900?'B':copies>=700?'C':'D';
+    const all=S.books.flatMap(b=>b.items),copies=S.books.reduce((a,b)=>a+b.copies,0),fake=all.some(k=>PMAT[k].truth!=='真');
+    const name=S.fate==='press'?'少了一台印刷机':S.fate==='boy'?'学徒走的那天':fake?'又加印了一版':'灯还亮着';
+    const mocked=S.books.some(b=>b.tone==='mock'&&(b.items.includes('loom')||b.items.includes('street')));
+    const shop={keep:fake?'书又加印了一版。学徒学会了自己排字。':'铺子没关。学徒学会了自己排字。',press:'剩下的那台印刷机，从早响到晚。',boy:'你自己排字，自己擦铅字，自己关灯。'}[S.fate];
+    const piet=!this.has('loom')?'':S.hush?'彼得手里多了两份合同。有一回他走到你铺子门口，站了一会儿，没进来。':mocked?'彼得赎回了织布机。他现在绕另一条街走。':'彼得赎回了织布机，多花了一半的钱。他路过的时候，会冲你点个头。';
     store.set('tl_done_printer',1);
     const html=`<span class="eyebrow">结局 · 印刷商</span><h2>${name}</h2>
-      <div class="grid2"><div class="kv"><span>小册子卖出</span><b>${copies} 本</b></div><div class="kv"><span>真实的条目</span><b>${Math.round(tr*100)}%</b></div><div class="kv"><span>挣的钱</span><b>${gld(S.cash-200)}</b></div></div>
-      <div class="fact"><b>历史上</b>　1637 年 2 到 5 月，哈勒姆出了一批讽刺小册子，最有名的《真话嘴和贪财鬼的对话》很可能是印刷商阿德里安·罗曼出版的。两百年后，麦凯把这些讽刺当成事实写进书，“全民疯狂、倾家荡产”的故事从此流传。</div>
-      <p class="eyebrow">这一局的评级</p><div class="grid2"><div class="kv"><span>销量</span><b>${sg}</b></div><div class="kv"><span>真实</span><b>${gr(tr)}</b></div></div>
-      <p class="muted">被写进“历史”的那几条里，有 ${legacyFake} 条档案对不上。</p>`;
+      <div class="grid2"><div class="kv"><span>两本一共卖出</span><b>${copies} 本</b></div><div class="kv"><span>还完纸钱，剩下</span><b>${gld(S.cash)}</b></div></div>
+      <p>${shop}</p>${piet?`<p>${piet}</p>`:''}
+      <div class="fact"><b>历史上</b>　1637 年 2 到 5 月，哈勒姆出了一批讽刺小册子，最有名的《真话嘴和贪财鬼的对话》很可能是印刷商阿德里安·罗曼出版的。罗曼的纸钱、学徒和彼得是我们编的；小册子怎样被一本一本抄下去，是真的。</div>`;
     await tlEnd('printer',html);
   },
   compare(){const S=G.state;S.books=S.books||[];const all=S.books.flatMap(b=>b.items);return [
@@ -8115,7 +8180,7 @@ Object.assign(MVLY,{
     {s:0,l:['花价跌了，书却卖疯了','人们最爱读：别人有多傻'],m:'up',b:4,k:['1637 年 2—5 月','哈勒姆'],x:'1637 年 2 到 5 月，哈勒姆出了一批讽刺小册子，最有名的是《真话嘴和贪财鬼的对话》，很可能是印刷商阿德里安·罗曼出版的。写它们的人多半出于宗教劝世，不是受害者。'},
     {s:1,l:['画家把他们画成猴子','在花上撒尿，在法庭里吵架'],m:'up',b:3,k:['小勃鲁盖尔 · 约 1640','《郁金香狂热的讽刺》'],x:'小勃鲁盖尔的画把炒家画成穿贵族衣服的猴子；1637 年 Hendrik Pot 的《花神的愚人车》画哈勒姆人跟着愚人车走。讽刺画和小册子，一起定下了这件事的“样子”。'},
     {s:2,l:['牧师在讲台上说','贪心，是一种罪'],m:'calm',b:3,k:['宗教劝世'],x:'当时的小册子和布道，很多是在借郁金香劝人别贪心。它们讲道理，不讲证据，故事越夸张越有劝诫效果。'},
-    {s:3,l:['两百年后','一位记者把讽刺当成了史实'],m:'down',b:4,k:['1841 · 《大癫狂》','查尔斯·麦凯'],x:'1841 年，苏格兰记者查尔斯·麦凯在《大癫狂》里写郁金香狂热，资料主要来自那些讽刺小册子。他把段子当成事实：水手吃了球根、一车货换一个球根、人人倾家荡产。'},
+    {s:3,l:['两百年后','一位记者把讽刺当成了史实'],m:'down',b:4,k:['1841 · 《大癫狂》','查尔斯·麦凯'],x:'1841 年，苏格兰记者查尔斯·麦凯在《大癫狂》里写郁金香狂热，资料几经转抄，源头是那些讽刺小册子。他把段子当成事实：水手吃了球根、一车货换一个球根、人人倾家荡产。'},
     {s:4,l:['一个人讲给一个人听','讲到最后，全世界都信了'],m:'down',b:4,o:{amb:1},k:['之后 150 多年','反复被引用'],x:'麦凯的书畅销了一百多年，后来的经济学家、作家也照着讲。“郁金香”成了所有泡沫的代名词。'},
     {s:5,l:['二〇〇七年','有人回到哈勒姆，翻开了档案'],m:'calm',b:3,k:['约 350 个参与者','多是商人和手艺人师傅'],x:'历史学家安妮·戈德加查了哈勒姆、阿姆斯特丹、阿尔克马尔、恩克赫伊森的公证记录、小额法庭和遗嘱，找到约 350 个参与者，大多是比较成功的商人和手艺人，彼此是同行、亲戚或同教会的人。'},
     {s:6,l:['没有人跳河','也没有一个人，因为它破产'],m:'hope',b:3,k:['因郁金香破产：0','最贵收据 ≈ 5000 盾'],x:'她没找到一个因为郁金香破产的人，有财务困难的不到五六个，也说不清是不是郁金香造成的。画家 van Goyen 据说因郁金香破产，其实是炒地皮亏的。对荷兰整体经济，几乎没有影响。'},
@@ -8233,7 +8298,7 @@ const CASES=[
 const TL_EGGS={tl_cat:['桥头的小猫','cat','它对郁金香一点兴趣也没有'],tl_skate:['滑冰的孩子','skate','冻住的运河上'],tl_snowman:['插着纸花的雪人','snowman','城里有人堆了雪人'],tl_mill:['风车','mill','城外转个不停'],
   tl_onion:['水手的洋葱','onion','码头上有人在讲故事'],tl_barter:['一车货换一个球根','cow','教堂广场的小贩'],tl_virus:['生病的花','tulip','问问花农'],tl_monkey:['猴子讽刺画','monkey','花价跌了以后的小贩'],tl_alkmaar:['阿尔克马尔的拍卖','hammer','2 月 5 日，往北走']};
 const LK_EGG_ICON={coconut:'coconut',cat:'cat',wink:'deer',vouchers:'ticket',april:'news',deer:'cupg',abacus:'abacus',snowman:'snowman',ninenine:'tag',bell:'bell',rush:'cup',zhouback:'badge',maotai:'bottle',chatty:'bubble',history:'book'};
-const TL_END_ICON={'说话算数的花商':'hand','把炸弹传给了下一个人':'bomb','赖账的人':'ledger','赢了官司，丢了朋友':'gavel','和大多数人一样':'coin','老实的记录者':'quill','大体靠谱的作者':'book','又真又好卖':'books','畅销书作家':'books','传说制造机':'onion'};
+const TL_END_ICON={'说话算数的花商':'hand','把炸弹传给了下一个人':'bomb','赖账的人':'ledger','赢了官司，丢了朋友':'gavel','和大多数人一样':'coin','老实的记录者':'quill','大体靠谱的作者':'book','又真又好卖':'books','畅销书作家':'books','传说制造机':'onion','灯还亮着':'quill','又加印了一版':'books','少了一台印刷机':'book','学徒走的那天':'scroll'};
 function trophies(cid){
   const st=(store.get('arch_stamps')||{})[cid]||{},eggs=BOOK.eggs||[],L=[];
   if(cid==='tulip'){
@@ -8564,7 +8629,9 @@ function tlDrawShare(kind,html){
   const grades=kv.filter(([k,v])=>/^[SABCD—]$/.test(v)),nums=kv.filter(([k,v])=>!/^[SABCD—]$/.test(v)).slice(0,3);
   grades.forEach(([k,v],i)=>{const X=54+i*130;x.strokeStyle='#D9A441';x.lineWidth=4;x.strokeRect(X,590,110,120);x.fillStyle='#F2C66A';x.font=`700 76px ${F}`;x.textAlign='center';x.fillText(v,X+55,670);x.font=`500 20px ${F}`;x.fillStyle='#C9B48A';x.fillText(k,X+55,700);x.textAlign='left';});
   x.font=`400 22px ${F}`;nums.forEach(([k,v],i)=>{const Y=750+i*36;x.fillStyle='#C9B48A';x.fillText(k,54,Y);x.fillStyle='#FBF2DC';x.font=`600 24px ${F}`;x.fillText(v,300,Y);x.font=`400 22px ${F}`;});
-  x.fillStyle='#F2C66A';x.font=`500 26px ${F}`;wrapText(x,'“'+(MVMORAL[kind]||'')+'”',54,880,W-110,36);
+  if(kind==='printer'){const L=S&&S.legacy&&PMAT[S.legacy];x.fillStyle='#FBF2DC';x.font=`700 38px ${F}`;wrapText(x,L?'“'+L.t+'”':'两本小册子，没有人抄。',54,626,W-110,50);
+    x.fillStyle='#F2C66A';x.font=`500 26px ${F}`;x.fillText(L?'1637 年，我把这句话印了出去。':'1637 年，我印的。',54,880);}
+  else{x.fillStyle='#F2C66A';x.font=`500 26px ${F}`;wrapText(x,'“'+(MVMORAL[kind]||'')+'”',54,880,W-110,36);}
   x.fillStyle='#C9B48A';x.font=`400 18px ${F}`;x.fillText(`游戏里的 ${S?dateStr(S.day):''} · 根据档案研究和当年的史料改编`,44,948);
   return c;
 }
