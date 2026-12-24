@@ -1029,7 +1029,8 @@ const TERMX={
 Object.entries(TERMX).forEach(([k,v])=>{TERMS[k]=v[0];});
 function termHTML(t,fresh,open){const x=TERMX[t];if(!x)return `<div class="term">${fresh?'<span class="new">新词</span>':''}<b>${t}</b>${TERMS[t]||''}</div>`;
   return `<div class="term">${fresh?'<span class="new">新词</span>':''}<b>${t}</b>${x[0]}<details class="tx"${open?' open':''}><summary>打个比方 · 在游戏里</summary><div><span>打个比方</span>${x[1]}</div><div class="g"><span>在游戏里</span>${x[2]}</div></details></div>`;}
-learnHTML=function(list){return list.map(t=>{const n=!learned.includes(t);if(n){learned.push(t);store.set('lk2_terms',learned);}return termHTML(t,n);}).join('');};
+// 剧情里不弹名词卡（用户定的）：各处的 learnHTML([...]) 只当标签留着，不显示。想看名词去金库（名词模式）。
+learnHTML=()=>'';
 refreshDict=function(){$('nT').textContent=learned.length;$('dictBody').innerHTML=learned.map(t=>termHTML(t,false,true).replace('class="term"','class="dterm"')).join('')||'<p>还没有。</p>';};
 async function termBook(){await card(`<h2>名词卡</h2><p class="muted">${learned.length?`一共学会了 ${learned.length} 个。每个词都有一个生活里的比方。`:"还没有收集到名词。玩的时候遇到新词，就会收进这里，每个词都配一个生活里的比方。"}</p>${learned.map(t=>termHTML(t,false,true)).join('')}`);}
 // ================= 名词卡 · 动手试一试 =================
@@ -2473,7 +2474,7 @@ async function interact(){
 async function openMenu(){
   if(G.lock)return;
   const opts=G.role.menu().slice();const ci=opts.findIndex(o=>o.label==='关闭');
-  const extra=[{label:'名词卡',sub:'每个词都有生活里的比方',fn:()=>termBook()},{label:document.fullscreenElement?'退出全屏':'全屏',sub:'游戏铺满整个屏幕',fn:()=>toggleFullscreen()},{label:MUS.on?'关掉音乐':'打开音乐',sub:'按季节和白天黑夜换曲子',fn:()=>musToggle()},{label:'回到标题',sub:'进度会自动保存，下次点“继续上次”',fn:async()=>{saveGame();$('bHome').click();}}];
+  const extra=[{label:document.fullscreenElement?'退出全屏':'全屏',sub:'游戏铺满整个屏幕',fn:()=>toggleFullscreen()},{label:MUS.on?'关掉音乐':'打开音乐',sub:'按季节和白天黑夜换曲子',fn:()=>musToggle()},{label:'回到标题',sub:'进度会自动保存，下次点“继续上次”',fn:async()=>{saveGame();$('bHome').click();}}];
   extra.forEach(e=>{if(!opts.some(o=>o.label===e.label))opts.splice(ci<0?opts.length:ci,0,e);});
   if(ci<0)opts.push({label:'关闭'});
   const i=await choose('行动菜单',G.role.goalText(),opts.map(o=>({label:o.label,sub:o.sub,disabled:o.disabled})));
@@ -4107,7 +4108,6 @@ async function chatWith(n,k){
   const lines=typeof b.t==='function'?b.t(S):b.t;
   for(const l of lines){if(l.startsWith('你：'))await say('你',l.slice(2),P.spr);else await say(n.name,l,n.spr);}
   if(b.ask){const c=await choose(n.name,b.ask.q,b.ask.o.map(o=>o[0]),n.spr);if(c>=0)await say(n.name,b.ask.o[c][1],n.spr);}
-  if(b.term&&TERMS[b.term]){const fresh=!learned.includes(b.term);if(fresh)await card(`<span class="eyebrow">闲聊里学到的</span><h2>${b.term}</h2>${learnHTML([b.term])}`);}
   if(S.chat[k]>=CHAT[k][G.mode].length){S.chatAll=(S.chatAll||0)+1;toast(`和${n.name}的话题都聊完了`);if(S.chatAll>=3)gotEgg('chatty');}
   else toast('下个回合再来，还有新话题');
 }
@@ -4906,7 +4906,6 @@ const Whale={
     o.push({label:'查看公司数据',fn:()=>Whale.desk(true)});
     if(!isNight()&&!['ipo','done','fall'].includes(G.state.ch))o.push({label:'等到天黑',sub:'放弃白天剩下的时间，直接到晚上',fn:()=>waitNight()});
     o.push({label:'结束回合',sub:'让时间往前走',fn:()=>askEndTurn()});
-    o.push({label:'名词卡',sub:'每个词都有生活里的比方',fn:()=>termBook()});
     o.push({label:'关闭'});
     return o;
   },
@@ -5272,7 +5271,7 @@ const Wolf={
   },
   async intro(){
     const S=G.state;
-    await card(`<span class="eyebrow">狼 · 做空者</span><h2>2019 年 11 月 13 日</h2><p>瑞幸刚交出亮眼的第三季度财报，股价一路往上。你是“灰狼调查社”的狼，只在夜里出没。</p><p>你有 <b>1000 万美元</b>，和一个直觉：这么多新店，每家每天真能卖出这么多杯吗？</p>${learnHTML(['做空','信息不对称'])}<p>游戏按回合进行：<b>每个回合你能做 3 件事</b>，一共 6 个回合。右边的<b>任务</b>列表会告诉你能做什么，点一下就能直接过去；按 <b>M</b> 看地图。聊天、捡小票、交易不花次数。</p><p class="muted">${S.rec.hist?'这座城里的破绽按历史设定摆放。':S.clean?'你上次当鹿时一个假数字都没报。这家公司……真的有问题吗？':`你上次当鹿时留下了破绽：跳号 ${S.rec.jump.toFixed(1)} 亿、刷券 ${S.rec.voucher.toFixed(1)} 亿、广告费 ${S.rec.ads.toFixed(1)} 亿。它们就藏在城里。`}</p>`);
+    await card(`<span class="eyebrow">狼 · 做空者</span><h2>2019 年 11 月 13 日</h2><p>瑞幸刚交出亮眼的第三季度财报，股价一路往上。你是“灰狼调查社”的狼，只在夜里出没。</p><p>你有 <b>1000 万美元</b>，和一个直觉：这么多新店，每家每天真能卖出这么多杯吗？</p>${learnHTML(['做空','信息不对称'])}<p>你靠股价下跌赚钱：先借股票卖掉，跌了再便宜买回来还。要是涨了，你就亏。</p><p>游戏按回合进行：<b>每个回合你能做 3 件事</b>，一共 6 个回合。右边的<b>任务</b>列表会告诉你能做什么，点一下就能直接过去；按 <b>M</b> 看地图。聊天、捡小票、交易不花次数。</p><p class="muted">${S.rec.hist?'这座城里的破绽按历史设定摆放。':S.clean?'你上次当鹿时一个假数字都没报。这家公司……真的有问题吗？':`你上次当鹿时留下了破绽：跳号 ${S.rec.jump.toFixed(1)} 亿、刷券 ${S.rec.voucher.toFixed(1)} 亿、广告费 ${S.rec.ads.toFixed(1)} 亿。它们就藏在城里。`}</p>`);
     await say('老灰','醒了？报纸看了没。瑞幸又涨了。我们得在 1 月底之前拿出东西来。','gray');
     await say('老灰','门店、仓库、报社、公园，城里到处都是线索。狐狸券商在咱们隔壁，借股票找狐狸掌柜。有事回来找我。','gray');
   },
@@ -5445,7 +5444,6 @@ const Wolf={
     o.push({label:'查看仓位与证据',fn:()=>Wolf.board2()});
     if(!isNight()&&!['ipo','done','fall'].includes(G.state.ch))o.push({label:'等到天黑',sub:'放弃白天剩下的时间，直接到晚上',fn:()=>waitNight()});
     o.push({label:'结束回合',sub:'让时间往前走',fn:()=>askEndTurn()});
-    o.push({label:'名词卡',sub:'每个词都有生活里的比方',fn:()=>termBook()});
     o.push({label:'关闭'});
     return o;
   },
@@ -5589,7 +5587,7 @@ const Wolf={
     const S=G.state;
     const c=await choose('狐狸掌柜',S.shares>0?'又来了？股价可没等你。':'稀客。想借点什么？这儿什么股票都借得到，只要你押得起保证金。',['看看交易终端','“借券”是怎么回事？','“期权”又是什么？','走了'],'fox');
     if(c===0)await this.terminal();
-    else if(c===1)await card(`<h2>借券做空</h2>${learnHTML(['做空','借券','保证金','保证金率','平仓'])}<p class="muted">保证金率掉到 25% 以下，我会替你平仓。别怪我。</p>`);
+    else if(c===1)await card(`<h2>借券做空</h2>${learnHTML(['做空','借券','保证金','保证金率','平仓'])}<p>先从我这儿借股票卖掉，等它跌了，再便宜买回来还我，中间的差价归你。它要是涨了，你就得贵着买回来，亏的也归你。</p><p>借着要一直付借券费，还得先押一笔钱在我这儿。股价越涨，这笔钱越不够用。</p><p class="muted">保证金率掉到 25% 以下，我会替你平仓。别怪我。</p>`);
     else if(c===2)await card(`<h2>认沽期权</h2>${learnHTML(['期权'])}<p>花 50 万美元，买一个“按今天价格卖出”的权利。股价跌得越多，你赚得越多；股价不跌，最多亏掉这 50 万，不会爆仓。</p>`);
   },
   async marginCall(){
@@ -6473,7 +6471,7 @@ const Retail={
         if(a<2)this.sell(a===0?Math.ceil(S.shares/2):S.shares);}
       else if(c===2){const a=await choose('止损',`股价跌到你设的价格，App 就自动全部卖掉。现在 $${$2(p)}，你的成本 $${$2(S.cost)}。`,[{label:`比现价低 10%：$${$2(p*.9)}`},{label:`比现价低 20%：$${$2(p*.8)}`},{label:`设在成本价：$${$2(S.cost)}`,disabled:S.cost>=p},{label:'取消止损',disabled:!S.stop},{label:'算了'}],'student');
         if(a===0)S.stop=p*.9;else if(a===1)S.stop=p*.8;else if(a===2)S.stop=S.cost;else if(a===3)S.stop=null;
-        if(a<3){S.flags.usedStop=true;toast(`止损设好了：$${$2(S.stop)}`);if(!learned.includes('止损'))await card(`<h2>止损</h2>${learnHTML(['止损'])}`);}}
+        if(a<3){S.flags.usedStop=true;toast(`止损设好了：$${$2(S.stop)}`);}}
       else if(c===3){const a=await choose('指数基金',`大盘指数现在是 ${this.idx().toFixed(0)}（上市那天是 100）。买多少？`,[{label:'买 $500'},{label:`买一半现金，$${Math.floor(S.cash/2)}`},{label:`全部现金，$${Math.floor(S.cash-FEE)}`},{label:'算了'}],'student');
         if(a<3){const amt=Math.min(S.cash-FEE,[500,Math.floor(S.cash/2),Math.floor(S.cash-FEE)][a]);if(amt>0){S.cash-=amt+FEE;S.fees+=FEE;S.fund+=amt/this.idx();S.flags.usedFund=true;toast(`买入指数基金 $${Math.round(amt)}`);sfx('coin');}}}
       else if(c===4){const v=this.fundVal();S.cash+=v-FEE;S.fees+=FEE;S.fund=0;toast(`卖出指数基金，到手 $${Math.round(v-FEE)}`);}
@@ -6602,7 +6600,7 @@ const Retail={
   // —— 地点 ——
   menu(){const o=[{label:'打开炒股 App',sub:'买、卖、设止损、买指数基金',fn:()=>Retail.app()},{label:'打开地图',fn:()=>openMap()}];
     if(!isNight()&&G.state.ch!=='done')o.push({label:'等到天黑',fn:()=>waitNight()});
-    o.push({label:'结束回合',sub:'等下一件大事',fn:()=>askEndTurn()},{label:'名词卡',fn:()=>termBook()},{label:'关闭'});return o;},
+    o.push({label:'结束回合',sub:'等下一件大事',fn:()=>askEndTurn()},{label:'关闭'});return o;},
   canEnter:async(id)=>{if(['ex','s1','s2','s3','deer','bank','news','rival'].includes(id))return true;
     await say('',{hq:'瑞幸总部。保安：“学生不能进。”',ware:'一个关着门的仓库。',den:'门锁着，里面好像有人在小声说话。',audit:'会计师事务所。你一个高中生进去干嘛？',broker:'一家奇怪的小铺子，门口挂着“只做狼的生意”。'}[id]||'进不去。');return false;},
   setupTown(map){
@@ -6651,7 +6649,7 @@ const Retail={
       await say('阿杰','我爸买了！说这是下一个星巴克。你买不买？','ajie:happy');
       await say('小雨','一杯 24 块的咖啡，用券只要 9 块多。我总觉得哪里不对。','xiaoyu');
       const c=await choose('你','你怎么接话？',[{label:'小雨，你觉得哪里不对？'},{label:'我想周末自己去店里看看'},{label:'先听听再说'}],'student');
-      if(c===0){await say('小雨','卖一杯亏一杯的话，卖得越多亏得越多。报纸最下面那行写着呢。','xiaoyu');if(!learned.includes('补贴'))await card(`<h2>小雨说的</h2>${learnHTML(['补贴'])}`);}
+      if(c===0){await say('小雨','卖一杯亏一杯的话，卖得越多亏得越多。报纸最下面那行写着呢。','xiaoyu');}
       if(c===1){S.flags.planCount=true;await say('小雨','我也想去！要不你先去，回来告诉我数了多少。','xiaoyu:happy');}
       return;}
     if(t===1||t===2){
