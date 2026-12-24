@@ -432,6 +432,20 @@ body.ed-hall .cmp-r{background:#24382F!important;border-left-color:#C9A24E!impor
 .touch.dim .tbtns{opacity:0;pointer-events:none}
 .card .steps{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .cmp.t3 .cmp-h,.cmp.t3 .cmp-r{grid-template-columns:1.7fr 1fr .8fr}
+/* ===== 名词模式：金库里的抽屉 ===== */
+.vtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.vtabs button,.vlist button{font:inherit;color:#F2EFE4;background:#24382F;border:2px solid #4A5E54;cursor:pointer;min-height:48px;padding:5px 8px}
+.vtabs button{font-size:14px;line-height:1.25}
+.vtabs small,.vlist small{display:block;font-size:12px;line-height:1.5;opacity:.75}
+.vtabs [aria-pressed=true]{border-color:#E8C878;background:#33493E;color:#E8C878}
+.vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+.vlist button{text-align:left;padding:7px 10px}
+.vlist b{font-family:var(--display);font-weight:400;font-size:17px;color:#F4E2B8}
+.vlist .open{border-left:4px solid #C9A24E}
+.vtabs button:focus-visible,.vlist button:focus-visible{outline:2px solid #FFF6E0;outline-offset:1px}
+.vlist~.btns .btn{min-height:44px}
+.tlab button.o{min-width:44px;min-height:44px}.tlab .pbar .wl.edge em{transform:translateX(-100%)}.tlab .x{min-width:44px;min-height:44px;margin:-8px -8px -8px 0}
+@media (pointer:coarse),(max-width:560px){.tlab input[type=range]{height:44px}}
 </style>
 
 <div class="wrap">
@@ -1022,6 +1036,7 @@ async function termBook(){await card(`<h2>名词卡</h2><p class="muted">${learn
 // 学《信任的进化》的做法：① 先让你猜 ② 再让你亲手做一遍 ③ 换个情况再猜 ④ 给你滑杆自己玩 ⑤ 最后才接回游戏。
 // 一屏只讲一件事，句子短，先玩后讲。现在做了“做空”和“股权质押”两张；别的词照 LABS 的格式加。
 const LABDONE=store.get('lk2_labs')||[];
+let LABEND=null; // 关掉一张卡时叫一声（金库里用来刷新抽屉）
 function labShoe(col='#E2A85C'){ // 一只像素球鞋（22×13）
   const c=document.createElement('canvas');c.width=22;c.height=13;c.className='shoe';const x=c.getContext('2d');
   const R=(k,a,b,w,h)=>{x.fillStyle=k;x.fillRect(a,b,w,h);};
@@ -1178,7 +1193,7 @@ const LABS={
     const Lo=L.body.querySelector('#pgL'),P=L.body.querySelector('#pgP'),R=L.body.querySelector('#pgR'),S=L.body.querySelector('#pgS'),Q=L.body.querySelector('#pgQ');
     const loanEl=L.body.querySelector('.loan'),wl=L.body.querySelector('.wl'),pm=L.body.querySelector('.pm');let solved=false,moved=0;
     const up=()=>{const loan=+Lo.value,p=+P.value,line=loan*1.2,sold=p<line;L.body.querySelector('#pgLo').textContent='¥ '+loan;L.body.querySelector('#pgPo').textContent='¥ '+p;
-      loanEl.style.width=(loan/10)+'%';wl.style.left=(line/10)+'%';pm.style.left=(p/10)+'%';pm.classList.toggle('sold',sold);pm.classList.toggle('edge',p>850);
+      loanEl.style.width=(loan/10)+'%';wl.style.left=(line/10)+'%';wl.classList.toggle('edge',line>850);pm.style.left=(p/10)+'%';pm.classList.toggle('sold',sold);pm.classList.toggle('edge',p>850);
       R.className='res '+(sold?'lose':'');R.textContent=sold?`被卖掉了：退你 ${Math.max(0,p-loan)} 元`:`安全：还能再跌 ${p-line} 元`;
       S.textContent=sold?`卖出线是 ${loan} × 1.2 = ${line}。价格 ${p} 已经在线下面，游戏机没了。${p<loan?'卖的钱还不够还债，阿杰也亏了。':''}`:`卖出线是 ${loan} × 1.2 = ${line}。借得越多，这条线越高，离现在的价格就越近。`;
       if(!solved&&moved>0&&p<=500&&!sold){if(loan===400){solved=true;Q.innerHTML='<b>✓ 找到了：最多借 400。</b>想扛得住跌一半，就只能借四成。<b>借得越多，能扛的跌幅越小</b>——把股票押到很满的人，其实经不起一次大跌。';}
@@ -1206,7 +1221,7 @@ function openLab(name,from){
   el.innerHTML=`<div class="box"><div class="top"><b>${name}</b><span>动手试一试</span><span class="dots">${'<i></i>'.repeat(def.steps)}</span><button class="x" aria-label="关闭">×</button></div><h4></h4><div class="bd" style="display:flex;flex-direction:column;gap:10px"></div><div class="foot"><span class="s" style="font-size:12px;color:#9DA597"></span><span></span></div></div>`;
   (host||document.body).appendChild(el);
   let alive=true;const dots=[...el.querySelectorAll('.dots i')],foot=el.querySelector('.foot'),box=el.querySelector('.box');
-  const close=()=>{if(!alive)return;alive=false;const i=listeners.indexOf(kf);if(i>=0)listeners.splice(i,1);G.lock=Math.max(0,G.lock-1);el.remove();};
+  const close=()=>{if(!alive)return;alive=false;const i=listeners.indexOf(kf);if(i>=0)listeners.splice(i,1);G.lock=Math.max(0,G.lock-1);el.remove();const f=LABEND;LABEND=null;if(f)f();};
   const L={body:el.querySelector('.bd'),alive:()=>alive,
     set(i,title){dots.forEach((d,k)=>{d.className=k<i?'ok':k===i?'on':'';});el.querySelector('h4').textContent=title;foot.lastElementChild.innerHTML='';foot.firstElementChild.textContent=`${i+1} / ${def.steps}`;box.scrollTop=0;},
     next(label,fn){const b=document.createElement('button');b.className='o p';b.textContent=label+' →';b.onclick=()=>fn();foot.lastElementChild.replaceChildren(b);b.scrollIntoView({block:'nearest'});},
@@ -1320,7 +1335,7 @@ function labVis(b){if(!b)return '';
       ${(b.marks||[]).map(([v,lab,cls])=>`<div class="${cls==='line'?'wl':'pm'}${cls==='bad'?' sold':''}${p(v)>85?' edge':''}" style="left:${p(v)}%"><em>${lab}</em></div>`).join('')}</div></div>`;}
   if(b.t==='two'){const m=Math.max(b.a,b.b,1e-9);
     return `<div class="two"><div><span>${b.la}</span><i style="width:${b.a/m*100}%;background:${b.ca||'#9A6A43'}"></i><b>${b.fa||b.a}</b></div><div><span>${b.lb}</span><i style="width:${b.b/m*100}%;background:${b.cb||'#E2A85C'}"></i><b>${b.fb||b.b}</b></div></div>`;}
-  if(b.t==='dots'){return `<div class="dots2">${b.items.map(([n,col,lab])=>`<div><span>${lab}</span><p>${'<i style="background:'+col+'"></i>'.repeat(Math.max(0,Math.round(n)))}</p></div>`).join('')}</div>`;}
+  if(b.t==='dots'){return `<div class="dots2">${b.items.map(([n,col,lab])=>`<div><span>${lab}</span><p>${('<i style="background:'+col+'"></i>').repeat(Math.max(0,Math.round(n)))}</p></div>`).join('')}</div>`;}
   return '';}
 const LABDATA={};
 // 测试用：所有卡的名字；检查小挑战在滑杆范围里有没有解
@@ -8400,7 +8415,8 @@ function loungeItems(m){
     for(let i=0;i<3;i++){const f=Math.sin(G.t*9+i*2)*2;g.fillStyle='#E2602A';g.fillRect(x+8+i*6,y+20-f,5,12+f);g.fillStyle='#FFD06A';g.fillRect(x+9+i*6,y+24-f/2,3,8);}
     const gr=g.createRadialGradient(x+16,y+30,2,x+16,y+30,46);gr.addColorStop(0,'rgba(255,150,60,.22)');gr.addColorStop(1,'rgba(255,150,60,0)');g.fillStyle=gr;g.fillRect(x-30,y-16,92,92);}});
   it.push({x:21,y:2,draw:()=>{const x=21*TS,y=TS;const cx=x+16,cy=y+16;g.fillStyle='#3A3A40';g.beginPath();g.arc(cx,cy,16,0,7);g.fill();g.fillStyle='#8A8478';g.beginPath();g.arc(cx,cy,14,0,7);g.fill();g.fillStyle='#6E6A60';g.beginPath();g.arc(cx,cy,10,0,7);g.fill();
-    const a=G.t*.3+(Hall.vault||0);g.strokeStyle='#C9A24E';g.lineWidth=2;for(let k=0;k<3;k++){const an=a+k*Math.PI*2/3;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(an)*9,cy+Math.sin(an)*9);g.stroke();}g.fillStyle='#C9A24E';g.fillRect(cx-2,cy-2,4,4);}});
+    const a=G.t*.3+(Hall.vault||0);g.strokeStyle='#C9A24E';g.lineWidth=2;for(let k=0;k<3;k++){const an=a+k*Math.PI*2/3;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(an)*9,cy+Math.sin(an)*9);g.stroke();}g.fillStyle='#C9A24E';g.fillRect(cx-2,cy-2,4,4);
+    g.fillStyle='#FFD98A';g.fillRect(cx+13,cy-7,2,14);const gl=g.createRadialGradient(cx+12,cy,2,cx+12,cy,30);gl.addColorStop(0,'rgba(255,217,138,.3)');gl.addColorStop(1,'rgba(255,217,138,0)');g.fillStyle=gl;g.fillRect(cx-18,cy-30,60,60);}});
   m.items=it;
 }
 const HIST_DAYS=[['02-03',1637,'哈勒姆的一场郁金香拍卖，拍卖人一降再降，没人举手。'],['03-20',1602,'荷兰东印度公司成立，后来成为最早公开发行股票的公司之一。'],['10-29',1929,'美股“黑色星期二”，大萧条拉开序幕。'],['10-19',1987,'“黑色星期一”，道琼斯指数一天跌了 22.6%。'],['07-02',1997,'泰国放弃泰铢的固定汇率，亚洲金融危机开始。'],['09-16',1992,'“黑色星期三”，英镑被迫退出欧洲汇率机制。'],['09-15',2008,'雷曼兄弟申请破产，全球金融危机全面爆发。'],['05-17',2019,'瑞幸咖啡在纳斯达克上市，从成立到上市大约 18 个月。'],['04-02',2020,'瑞幸咖啡自曝虚构交易约 22 亿元，股价一天跌了约 75%。'],['01-28',2021,'几家券商限制 GameStop 的买入，散户和对冲基金的大战到了高潮。'],['03-10',2023,'硅谷银行被监管机构关闭，两天里储户想取走四百多亿美元。']];
@@ -8421,7 +8437,7 @@ const Hall={
     m.spots=[
       ...CASES.map(c=>({x:c.door+1,y:3,r:22,label:`${c.year} · ${c.name}`,use:()=>this.enterRoom(c)})),
       {x:12,y:3,r:22,label:'大钟',use:async()=>{Hall.spin=(Hall.spin||0)+Math.PI*1.5;sfx('bell');const h=HIST_DAYS[Math.floor(Math.random()*HIST_DAYS.length)];await say('大钟',`（指针转了几圈，停在 ${h[1]} 年 ${+h[0].slice(0,2)} 月 ${+h[0].slice(3)} 日。）<br>${h[2]}`);}},
-      {x:21,y:3,r:24,label:'金库大门',use:async()=>{Hall.vault=(Hall.vault||0)+1;sfx('bad');await say('金库大门','（咚、咚。门纹丝不动。门缝里透出一点光。）<br>里面好像在准备什么，还没到打开的时候。');}},
+      {x:21,y:3,r:24,label:'金库大门',use:()=>enterVault()},
       {x:18,y:3,r:22,label:'壁炉',use:async()=>{await say('壁炉','（木头噼啪响。你伸手烤了一会儿，手心暖了。）');}},
       {x:4,y:5,r:18,label:'咖啡机',use:async()=>{sfx('coin');await say('咖啡机','（咔嚓、嗡——。一杯热咖啡。）<br>杯子上印着一行小字：“一杯咖啡，也有它的账。”');gotEgg('hub_coffee');}},
       {x:22,y:6,r:16,label:'点唱机',use:async()=>{Hall.track=((Hall.track??-1)+1)%JUKE.length;const j=JUKE[Hall.track];sfx('ok');if(!MUS.on)musToggle();MUS.cur=null;toast('♪ '+j[1]);}},
@@ -8476,7 +8492,7 @@ function enterCase(c,fn){
 function goHall(at){
   if(MV_ON){try{MVM.stop();}catch(e){}}
   G.mode=null;G.role=null;MAP=null;G.overlay=null;IRIS=null;listeners.length=0;G.lock=0;
-  $('dlg').hidden=true;$('over').hidden=true;$('title').hidden=true;$('mv').hidden=true;MV_ON=false;
+  $('dlg').hidden=true;$('over').hidden=true;$('title').hidden=true;$('mv').hidden=true;MV_ON=false;LABEND=null;document.querySelectorAll('.tlab').forEach(e=>e.remove());
   setEdition('hall');Hall.start(at);
 }
 // 点唱机选的曲子优先
@@ -8537,6 +8553,91 @@ async function tlShareCard(kind,html){
 }
 window.__HUB.endCard=(...a)=>endCard(...a);window.__HUB.tlShare=(k,h)=>tlShareCard(k,h);
 
+
+// ================= 名词模式：金库 =================
+// 会客厅的金库大门通向这里：六个柜子，一个抽屉一个名词，打开就是那张“动手试一试”。
+// 只记“打开过没有”（和名词卡共用 lk2_labs），不打分、不分等级。没打开过的只写名字：先玩，后讲。
+const VAULT=[
+  {id:'book',name:'股票和账本',x:1,y:2,t:['股价','市值','上市','营收','利润','现金流','补贴','财报','市场预期']},
+  {id:'fund',name:'公司找钱',x:7,y:2,t:['融资','增发','股权质押','业绩指引','口径','同店销售','关联交易','回购','股权激励','机会成本']},
+  {id:'short',name:'做空',x:1,y:5,t:['做空','借券','保证金','保证金率','追加保证金','强平价','强制平仓','平仓','浮亏','杠杆','轧空','期权','做空报告']},
+  {id:'audit',name:'查账和出事',x:7,y:5,t:['审计','信息不对称','吹哨人','诽谤','熔断','停牌','退市','粉单市场','挤兑']},
+  {id:'again',name:'东山再起',x:1,y:8,t:['债务重组','临时清盘','集体诉讼','控制权','毒丸计划','供应链','私域','加盟','联名','价格战']},
+  {id:'retail',name:'散户',x:7,y:8,t:['分散投资','指数基金','止损','跳空','追涨杀跌']},
+];
+ROOMS.vault={name:'金库',rows:[
+  "wwwwwwwwwwww",
+  "WWWWWWWWWWWW",
+  "WBBBBWWBBBBW",
+  "FFFFFFFFFFFF",
+  "FFFFFFFFFFFF",
+  "FBBBBFFBBBBF",
+  "FFFFFFFFFFFF",
+  "FFFFFFFFFFFF",
+  "FBBBBFFBBBBF",
+  "FFFFFFFFFFFF",
+  "FFFFFxxFFFFF"]};
+const _dITv=drawInteriorTile;
+drawInteriorTile=function(ch,x,y,t){
+  if(!MAP||MAP.base!=='vault')return _dITv(ch,x,y,t);
+  const R=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(x+a,y+b,w,h);};
+  if(ch==='w'){R(0,0,16,16,'#1E242A');R(0,3,16,2,'#C9A24E');return;}
+  if(ch==='W'||(ch==='B'&&y<3*TS)){R(0,0,16,16,'#47505A');R(0,0,16,1,'#5A6470');R(0,0,1,16,'#39414A');R(2,2,1,1,'#7A8490');R(13,2,1,1,'#7A8490');R(2,13,1,1,'#7A8490');R(13,13,1,1,'#7A8490');if(y===2*TS)R(0,14,16,2,'#22282E');return;}
+  const a=((x>>4)+(y>>4))%2;R(0,0,16,16,a?'#5C5A50':'#66645A');R(0,0,16,1,'rgba(255,255,255,.08)');
+  if((x>>4)===5||(x>>4)===6){R(0,0,16,16,'#7A2228');R((x>>4)===5?0:14,0,2,16,'#C9A24E');}
+  if(ch==='x'){R(0,0,16,16,'rgba(255,217,138,.45)');R(0,13,16,3,'#FFD98A');}
+};
+function drawCabinet(c){ // 4 格宽的一柜子抽屉：5 列 3 排，拉开过的留着一条缝
+  const x=c.x*TS,y=c.y*TS-14,R=(a,b,w,h,k)=>{g.fillStyle=k;g.fillRect(x+a,y+b,w,h);};
+  R(0,0,64,30,'#22282E');R(0,0,64,2,'#C9A24E');R(0,29,64,1,'#12161A');
+  for(let i=0;i<15;i++){const a=2+(i%5)*12,b=3+Math.floor(i/5)*9,t=c.t[i];
+    if(!t){R(a,b,11,8,'#2C333A');continue;}
+    if(LABDONE.includes(t)){R(a,b,11,8,'#12161A');R(a+2,b,7,3,'#F2EBDA');R(a,b+3,11,5,'#B8925A');R(a+4,b+5,3,1,'#5A3A24');}
+    else{R(a,b,11,8,'#8A6A44');R(a+1,b+1,9,6,'#A07E50');R(a+5,b+3,1,2,'#2A1E16');}}
+  text(c.name,x+32-CAM.x,y-3-CAM.y,{size:6,col:'#F2D49A'});
+}
+const _rfxV=drawRoomFX;
+drawRoomFX=function(){if(!MAP||MAP.base!=='vault')return _rfxV();
+  [[3,44],[9,44],[6,104],[6,150]].forEach(([tx,y])=>{const x=tx*TS,gr=g.createRadialGradient(x,y,2,x,y,52);gr.addColorStop(0,'rgba(255,205,130,.16)');gr.addColorStop(1,'rgba(255,205,130,0)');g.fillStyle=gr;g.fillRect(x-52,y-52,104,104);});};
+function enterVault(){
+  RETURN={x:22*TS,y:3*TS+14};sfx('ok');
+  if(!REDUCED){const t0=performance.now(),v0=Hall.vault||0;const f=()=>{const u=Math.min(1,(performance.now()-t0)/350);Hall.vault=v0+u*Math.PI;if(u<1)requestAnimationFrame(f);};f();}
+  return fadeTo(async()=>{
+    const m=buildRoom('vault','vault');m.drawBG=panelBG('#14181C');
+    m.items=VAULT.map(c=>({x:c.x,y:c.y,draw:()=>drawCabinet(c)}));
+    m.spots=VAULT.map((c,i)=>({x:c.x+1.5,y:c.y+1,r:34,label:c.name,use:()=>vaultPanel(i)}));
+    MAP=m;P.x=6*TS;P.y=9*TS+12;P.dir='up';snapCam();
+    if(!LABDONE.length)setTimeout(()=>{if(MAP===m)toast('走到柜子前按调查');},500);
+  });
+}
+function vaultPanel(at){
+  return new Promise(res=>{
+    G.lock++;$('over').hidden=false;const oc=$('ocard');let cur=at,done=false;
+    const all=VAULT.reduce((n,c)=>n+c.t.length,0),cnt=l=>l.filter(t=>LABDONE.includes(t)).length;
+    const fin=()=>{if(done)return;done=true;listeners.splice(listeners.indexOf(fn),1);$('over').hidden=true;G.lock--;res();};
+    const draw=(focus,keep)=>{const c=VAULT[cur],top=keep?oc.scrollTop:0,n=VAULT.reduce((s,v)=>s+cnt(v.t),0);
+      oc.innerHTML=`<span class="eyebrow">金库 · 打开过 ${n} / ${all}</span>
+        <div class="vtabs">${VAULT.map((v,i)=>`<button data-tab="${i}" aria-pressed="${i===cur}">${v.name}<small>${cnt(v.t)} / ${v.t.length}</small></button>`).join('')}</div>
+        <p class="muted">${n===all?'每个抽屉你都打开过了。想再玩哪个都行。':'一个抽屉一个词，大约 1 分钟。先动手，再告诉你它是什么意思。'}</p>
+        <div class="vlist">${c.t.map(t=>{const d=LABDONE.includes(t);return `<button data-term="${t}" class="${d?'open':''}"><b>${t}</b><small>${d?'✓ 打开过 · '+TERMS[t]:'还没打开'}</small></button>`;}).join('')}</div>
+        <div class="btns"><button class="btn primary" data-close>关上柜子</button></div>`;
+      oc.scrollTop=top;
+      oc.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{cur=+b.dataset.tab;sfx('ok');draw();});
+      oc.querySelectorAll('[data-term]').forEach(b=>b.onclick=()=>{const t=b.dataset.term;sfx('ok');LABEND=()=>{if(!done)draw(t,true);};openLab(t,b);});
+      oc.querySelector('[data-close]').onclick=fin;
+      const f=focus&&oc.querySelector(`[data-term="${focus}"]`);(f||oc.querySelector('[data-term]')).focus({preventScroll:!f});};
+    const fn=k=>{
+      if(k==='escape'||k==='q'){fin();return true;}
+      if(/^[1-6]$/.test(k)){cur=+k-1;draw();return true;}
+      if(k==='arrowleft'||k==='a'||k==='arrowright'||k==='d'){cur=(cur+(k==='arrowleft'||k==='a'?5:1))%6;draw();return true;}
+      if(k==='arrowup'||k==='w'||k==='arrowdown'||k==='s'){const bs=[...oc.querySelectorAll('[data-term],[data-close]')],i=bs.indexOf(document.activeElement);bs[clamp(i+(k==='arrowup'||k==='w'?-1:1),0,bs.length-1)].focus();return true;}
+      if(['e',' ','enter'].includes(k)){const b=document.activeElement;if(b&&oc.contains(b)&&b.click)b.click();return true;}
+      return k!=='tab';
+    };
+    listeners.push(fn);refreshDict();oc.classList.remove('ending');draw();
+  });
+}
+window.__VAULT={VAULT,enter:enterVault,panel:vaultPanel};
 
 // ================= 启动 =================
 buildAllSprites();buildExtraSprites();
