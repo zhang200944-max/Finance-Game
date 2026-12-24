@@ -340,7 +340,7 @@ details.tx>div.g span{background:#2F4A3E;color:#9FD0A8}
 .joy{position:absolute;left:16px;bottom:16px;width:108px;height:108px;border-radius:50%;background:rgba(242,239,228,.12);border:2px solid rgba(242,239,228,.4);pointer-events:auto;touch-action:none}
 .joy i{position:absolute;left:34px;top:34px;width:40px;height:40px;border-radius:50%;background:rgba(242,239,228,.5)}
 .tbtns{position:absolute;right:14px;bottom:20px;display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
-.tb{width:62px;height:62px;border-radius:50%;border:2px solid rgba(242,239,228,.6);background:rgba(242,239,228,.16);color:#F2EFE4;font:inherit;font-size:13px;touch-action:none}
+.tb{width:62px;height:62px;border-radius:50%;border:2px solid rgba(242,239,228,.6);background:rgba(17,22,31,.6);color:#F2EFE4;font:inherit;font-size:13px;touch-action:none}
 .tb.s{width:50px;height:50px;font-size:12px}
 
 /* 页面下方 */
@@ -429,7 +429,10 @@ body.ed-hall .card h2{color:#E8C878}body.ed-hall .btn.primary{background:#C9A24E
 body.ed-hall .cmp-r{background:#24382F!important;border-left-color:#C9A24E!important}
 .stampm{display:inline-block;background:#B03A2E;color:#F4E2B8;border-radius:50%;width:1.6em;height:1.6em;line-height:1.6em;text-align:center;font-family:var(--mono);font-weight:400;margin-right:4px}
 .tpanel .logo{color:#E8C878}
-.touch.dim .tbtns{opacity:0;pointer-events:none}
+/* 手机：对话框让开右下角，“调查 / 菜单”一直看得到、点得到 */
+@media (pointer:coarse){.dlg{bottom:92px}}
+@media (pointer:coarse) and (max-width:640px){.toast{bottom:252px}}
+@media (pointer:coarse) and (orientation:landscape){.dlg{bottom:8px;right:150px}}
 .card .steps{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .cmp.t3 .cmp-h,.cmp.t3 .cmp-r{grid-template-columns:1.7fr 1fr .8fr}
 </style>
@@ -855,9 +858,11 @@ $('joy').addEventListener('pointerdown',e=>{joy.id=e.pointerId;$('joy').setPoint
 $('joy').addEventListener('pointermove',e=>{if(e.pointerId===joy.id)joyMove(e);});
 const joyEnd=()=>{joy.id=null;joy.x=joy.y=0;$('knob').style.transform='';};
 $('joy').addEventListener('pointerup',joyEnd);$('joy').addEventListener('pointercancel',joyEnd);
-$('tA').addEventListener('pointerdown',e=>{e.preventDefault();G.hold=true;for(const fn of [...listeners])if(fn('e'))return;if(G.mode&&!G.lock)interact();});
+// 对话时按钮还在：“调查”= 继续；有选项时不替玩家选，免得连点误选
+const dlgHint=menu=>{if($('dlg').hidden)return false;const ask=$('do').children.length>0;if(!ask&&!menu)return false;toast(ask?'点上面的选项来选':'说完话再开菜单');return true;};
+$('tA').addEventListener('pointerdown',e=>{e.preventDefault();if(dlgHint())return;G.hold=true;for(const fn of [...listeners])if(fn('e'))return;if(G.mode&&!G.lock)interact();});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>$('tA').addEventListener(n,()=>G.hold=false));
-$('tB').addEventListener('pointerdown',e=>{e.preventDefault();for(const fn of [...listeners])if(fn('q'))return;if(G.mode&&!G.lock)openMenu();});
+$('tB').addEventListener('pointerdown',e=>{e.preventDefault();if(dlgHint(true))return;for(const fn of [...listeners])if(fn('q'))return;if(G.mode&&!G.lock)openMenu();});
 function inputVec(){let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);let y=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);x+=joy.x;y+=joy.y;const L=Math.hypot(x,y);if(L>1){x/=L;y/=L;}return{x,y};}
 const holding=()=>!!(keys[' ']||keys.e||keys.j||G.hold);
 
@@ -6869,7 +6874,7 @@ function autosaveTick(dt){
 let IMM=false;
 function immersiveTick(){
   const be=$("bEnd");if(be){const w=G.mode==="tutor";if(be.hidden!==w)be.hidden=w;}
-  const tc=$("touch");if(tc){const d=!$("dlg").hidden||!$("over").hidden;if(tc.classList.contains("dim")!==d)tc.classList.toggle("dim",d);const ch=!$("over").hidden||(!$("dlg").hidden&&$("do").children.length>0);if(tc.classList.contains("hideall")!==ch)tc.classList.toggle("hideall",ch);}
+  const tc=$("touch");if(tc){const d=!$("dlg").hidden||!$("over").hidden;if(tc.classList.contains("dim")!==d)tc.classList.toggle("dim",d);const ch=!$("over").hidden;if(tc.classList.contains("hideall")!==ch)tc.classList.toggle("hideall",ch);}
   const ap=$("bApp");if(ap){const w=G.mode!=="retail";if(ap.hidden!==w)ap.hidden=w;}
   const want=(!!G.mode||!$("title").hidden)&&(innerWidth<900||coarse);
   if(want!==IMM){IMM=want;document.body.classList.toggle('play',want);resize();snapCam&&MAP&&snapCam();}
@@ -7948,6 +7953,7 @@ const Printer={
     if(id==='gate'){await say('城门卫兵','往北是去阿尔克马尔的路。你又不做生意，去那儿干嘛？','b3');return false;}
     if(id==='hall'&&S.ch!=='write'){await say('','（市政厅今天不办事。）');return false;}
     if(S.ch==='fall'&&!['inn','print'].includes(id)){toast('今晚的事在“金葡萄”');return false;}
+    if(id==='inn'&&['look','mania'].includes(S.ch)&&!S.visit['inn'+S.turn])return await choose('金葡萄酒馆','进去坐一晚，听听大家在聊什么？',[{label:'进去坐一晚',sub:S.ap===1?'花掉最后一件事，然后进入下一回合':`花一件事（这回合还能做 ${S.ap} 件）`},{label:'先不进去',sub:'不花'}])===0;
     return true;
   },
   async onEnter(id){const S=G.state;if(id==='inn'&&S.ch==='fall'&&!this.has('auction'))await this.watchAuction();
