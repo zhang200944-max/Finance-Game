@@ -1,6 +1,10 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>金融档案馆（暂名）</title>
+<title>换作是你</title>
+<meta name="description" content="一屋子的人都举着手。换作是你，会举手吗？">
+<meta property="og:title" content="换作是你，会举手吗？">
+<meta property="og:description" content="一屋子的人都举着手。你站在窗外，雨还没停。">
+<meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&family=ZCOOL+QingKe+HuangYou&family=Noto+Sans+SC:wght@400;500;700&family=VT323&display=swap">
 <style>
@@ -373,6 +377,18 @@ kbd{font-family:var(--mono);font-size:15px;border:1px solid var(--line);border-b
 .tdesc{font-size:13px;line-height:1.55;color:#E3DFD0;min-height:3.2em;border-top:1px solid #33455A;padding-top:8px;margin-top:2px}
 .tnote{font-size:11px;color:#6E786E}
 @media (max-width:640px){.title{align-items:flex-end;padding:10px}.tpanel{width:100%;padding:12px;background:#11161F}.mi.tut.hot span::after{content:""}.mi span{font-size:12px}.logo{font-size:44px}.mi{padding:6px 8px}.mi b{font-size:19px}.tdesc{min-height:0;font-size:12px}.tnote{display:none}.menu{gap:2px;margin-top:2px}}
+/* ===== 封面《换作是你》：字直接压在画面上，不用面板挡住故事 ===== */
+#title{align-items:stretch}
+#title .tpanel{background:none;border:0;box-shadow:none;padding:6px 4px;width:min(300px,38%);gap:6px}
+#title .cv1{font-size:clamp(40px,5.6vw,60px);letter-spacing:.04em;white-space:nowrap}
+#title .cv2{font-family:var(--display);font-size:clamp(24px,3vw,32px);line-height:1.2;color:#F2EFE4;text-shadow:2px 2px 0 #11161F}
+#title .menu{margin-top:auto}
+#title .mi{min-height:48px;background:rgba(17,22,31,.86)}
+#title .tdesc{border:0;padding:0;margin:0;min-height:0;text-shadow:1px 1px 0 #11161F}
+#title .tnote{color:#9DA597}
+#title .tlinks button{min-height:44px}
+@media (max-width:640px){#title{padding:34px 22px 14px}#title .tpanel{width:100%}#title .cv1{font-size:min(17vw,76px)}#title .cv2{font-size:min(9vw,40px)}#title .tdesc{font-size:14px;text-align:center}#title .mi b{font-size:24px}#title .tlinks{justify-content:center}}
+.pline{font-family:"Noto Serif SC","Songti SC",serif;font-size:18px;line-height:1.7;color:#F2EFE4;border-left:3px solid #C9A24E;padding-left:12px;margin:4px 0 8px}
 
 /* ===== 炒股 App（v30）===== */
 .apphead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
@@ -436,7 +452,7 @@ body.ed-hall .cmp-r{background:#24382F!important;border-left-color:#C9A24E!impor
 
 <div class="wrap">
   <div class="top">
-    <h1>金融档案馆<span class="h1s"> · 名字暂定</span></h1>
+    <h1>换作是你</h1>
     <div class="links"><button class="link" id="bDict" hidden>名词卡（<span id="nT">0</span>）</button><button class="link" id="lMus">音乐：开</button><button class="link" id="bHome">回到档案馆</button></div>
   </div>
   <div class="stage" id="stage">
@@ -468,15 +484,15 @@ body.ed-hall .cmp-r{background:#24382F!important;border-left-color:#C9A24E!impor
     <div class="over dim" id="over" hidden><div class="card px-panel" id="ocard"></div></div>
     <div class="title" id="title">
       <div class="tpanel">
-        <div class="logo"><span>金融</span><span>档案馆</span></div>
-        <div class="tsub">金融历史案件 · 名字暂定</div>
+        <div class="logo cv1">换作是你</div>
+        <div class="cv2">会举手吗？</div>
         <nav class="menu">
-          <button class="mi cont" id="rEnter" data-d="走进档案馆，每一扇门后面是一件真实发生过的金融故事。"><i></i><b>进入档案馆</b><span>两个案件</span></button>
+          <button class="mi cont" id="rEnter" data-d="雨还没停。门没有锁。"><i></i><b>推门进去</b><span></span></button>
           <span hidden><button id="rCont"><span class="sm"></span></button><button id="rTut"></button><button id="rWhale"></button><button id="rWolf"></button><button id="rRetail"></button><button id="rReborn"></button></span>
         </nav>
-        <p class="tdesc" id="tdesc">1637 年的荷兰郁金香，2019 年的瑞幸咖啡。选一扇门，换一个身份走进去。</p>
+        <p class="tdesc" id="tdesc">雨还没停。门没有锁。</p>
         <div class="tlinks"><button id="tMus">音乐：开</button><button id="tDict" hidden>名词卡</button></div>
-        <p class="tnote">根据公开报道、档案研究和当年的史料改编 · 金额做了简化</p>
+        <p class="tnote">根据真实事件改编 · 金额做了简化</p>
       </div>
     </div>
     <div class="touch" id="touch" hidden><div class="joy" id="joy"><i id="knob"></i></div><div class="tbtns"><button class="tb s" id="tB">菜单</button><button class="tb" id="tA">调查</button></div></div>
@@ -7078,7 +7094,7 @@ function drawShare(info){
   x.fillStyle='#F4D29C';x.fillRect(44,670,6,120);x.fillStyle='#F2EFE4';x.font=`500 32px ${F}`;wrapText(x,'“'+info.quote+'”',70,712,W-130,46);
   // 脚注
   x.fillStyle='#9DA597';x.font=`400 20px ${F}`;x.fillText(`游戏里的 ${info.day} · 历史改编，数据来自公开报道`,44,900);
-  x.fillText('一个给中小学生的金融小游戏',44,930);
+  x.fillText('换作是你，会举手吗？',44,930);
   return c;
 }
 function wrapText(x,t,X,Y,maxW,lh){let line='',y=Y;for(const ch of t){if(x.measureText(line+ch).width>maxW&&line&&!'，。、！？；：”）》'.includes(ch)){x.fillText(line,X,y);line=ch;y+=lh;}else line+=ch;}if(line)x.fillText(line,X,y);return y;}
@@ -8170,9 +8186,9 @@ window.__TL.standTile=w=>{const d=doorPos(w);return d?{x:Math.floor(d.stand.x/TS
 window.__TL.info=()=>{const S=G.state;if(!S||!G.role)return null;return{busy:!!window.__TL.busy,mode:G.mode,ch:S.ch,ap:S.ap,day:S.day,over:!!S.over,outdoor:!!(MAP&&MAP.outdoor),base:MAP&&MAP.base,lock:G.lock,overlay:!!G.overlay,canEnd:G.role.canEndTurn?G.role.canEndTurn():true,
   tasks:G.role.tasks().map(t=>({text:t.text,where:t.where||null,req:!!t.req,done:!!t.done}))};};
 
-// ================= 档案馆大厅（暂名“金融档案馆”）：把两个案件合进一个游戏 =================
+// ================= 档案馆大厅（总标题《换作是你》，“档案馆”是这个地方的名字）：把两个案件合进一个游戏 =================
 // 两个案件共用一套引擎。进哪个案件，就把那个时代的地图、建筑、日期、配色换上；回到大厅再换回来。
-const HUB_NAME='金融档案馆',HUB_SUB='（暂名）';
+const HUB_NAME='换作是你';
 const LKF={propUnder,bName,drawBuilding,buildingWindows,buildTown,doorPos,openMap,buildings:BUILDINGS.slice(),D0,ice:SEASON_TILES.winter['~']};
 const TLF={propUnder:tlPropUnder,bName:bNameT,drawBuilding:tlDrawBuilding,buildingWindows:tlBuildingWindows,buildTown:buildHaarlem,doorPos:tlDoorPos,openMap:tlOpenMap,buildings:TL_BUILDINGS,D0:TL_D0,ice:TL_ICE};
 function setEdition(ed){
@@ -8204,14 +8220,14 @@ const PNAME={trader:'酒馆炒家',printer:'印刷商',whale:'鹿',wolf:'狼',re
 const CASES=[
   {id:'tulip',year:'1637',name:'郁金香泡沫',tag:'（暂名）',room:'bulbhouse',door:4,save:()=>tlSavedInfo(),load:()=>tlLoad(),
     persp:[
-      {k:'trader',spr:'jan',name:'酒馆炒家 · 扬',sub:'约 20 分钟',d:'花商扬在酒馆里买卖开春才交货的合同。什么时候下车？说过的话算不算数？',go:()=>Trader.start(),tx:4,ty:4,dir:'up',bub:['一磅、两磅……','这批开春能卖多少？','石板上又改价了。']},
-      {k:'printer',spr:'roman',name:'印刷商 · 罗曼',sub:'约 15 分钟',d:'印刷商罗曼满城收集故事，编成小册子。写得真，还是卖得好？',go:()=>Printer.start(),tx:11,ty:5,dir:'left',bub:['这条能写进去吗……','谁亲眼看见的？','墨水又冻住了。']}]},
+      {k:'trader',line:'花开了。没有人来取。',spr:'jan',name:'酒馆炒家 · 扬',sub:'约 20 分钟',d:'花商扬在酒馆里买卖开春才交货的合同。什么时候下车？说过的话算不算数？',go:()=>Trader.start(),tx:4,ty:4,dir:'up',bub:['一磅、两磅……','这批开春能卖多少？','石板上又改价了。']},
+      {k:'printer',line:'后来人人都知道那个水手。没有人见过他。',spr:'roman',name:'印刷商 · 罗曼',sub:'约 15 分钟',d:'印刷商罗曼满城收集故事，编成小册子。写得真，还是卖得好？',go:()=>Printer.start(),tx:11,ty:5,dir:'left',bub:['这条能写进去吗……','谁亲眼看见的？','墨水又冻住了。']}]},
   {id:'luckin',year:'2019',name:'一杯咖啡的账',tag:'',room:'rooftop',door:8,save:()=>{const d=_lkSavedInfo();return d&&d.mode!=='tutor'?d:null;},load:()=>_lkLoad(),
     persp:[
-      {k:'whale',spr:'ceo',name:'鹿 · 公司管理层',sub:'',d:'你是瑞幸的管理层：开店、发券、做财报、融资，面对做空报告。',go:()=>Whale.start(),tx:6,ty:4,dir:'up',bub:['这个季度的数字……','喂？投行那边怎么说？','再开五百家。']},
-      {k:'wolf',spr:'wolf',name:'狼 · 做空者',sub:'',d:'你是做空者：蹲店数杯子、捡小票，借股票做空，决定报告怎么发。',go:()=>Wolf.start(),tx:14,ty:3,dir:'left',bub:['……','一杯，两杯，三杯……','今晚的风很大。']},
-      {k:'retail',spr:'student',name:'散户 · 小林',sub:'',d:'高二学生小林，两万块压岁钱。追不追、卖不卖，都由你。',go:()=>Retail.start(),tx:3,ty:7,dir:'down',bub:['又涨了！','要不要再买一点？','明天还要考试……']},
-      {k:'reborn',spr:'ceo2',name:'东山再起 · 新 CEO',sub:'',d:'退市之后，接手一家没人相信的公司：止血、还债、做爆款、开加盟。',go:()=>Reborn.start('title'),tx:11,ty:7,dir:'up',bub:['从哪儿开始呢……','先把账还上。','天快亮了。']}]},
+      {k:'whale',line:'那一年，卖出去的咖啡，比杯子还多。',spr:'ceo',name:'鹿 · 公司管理层',sub:'',d:'你是瑞幸的管理层：开店、发券、做财报、融资，面对做空报告。',go:()=>Whale.start(),tx:6,ty:4,dir:'up',bub:['这个季度的数字……','喂？投行那边怎么说？','再开五百家。']},
+      {k:'wolf',line:'店里最安静的那位客人，一直在数数。',spr:'wolf',name:'狼 · 做空者',sub:'',d:'你是做空者：蹲店数杯子、捡小票，借股票做空，决定报告怎么发。',go:()=>Wolf.start(),tx:14,ty:3,dir:'left',bub:['……','一杯，两杯，三杯……','今晚的风很大。']},
+      {k:'retail',line:'妈妈问，那个账户怎么样了。你说，挺好的。',spr:'student',name:'散户 · 小林',sub:'',d:'高二学生小林，两万块压岁钱。追不追、卖不卖，都由你。',go:()=>Retail.start(),tx:3,ty:7,dir:'down',bub:['又涨了！','要不要再买一点？','明天还要考试……']},
+      {k:'reborn',line:'灯又亮了。没有人再提那年春天。',spr:'ceo2',name:'东山再起 · 新 CEO',sub:'',d:'退市之后，接手一家没人相信的公司：止血、还债、做爆款、开加盟。',go:()=>Reborn.start('title'),tx:11,ty:7,dir:'up',bub:['从哪儿开始呢……','先把账还上。','天快亮了。']}]},
 ];
 // ---------- 纪念品：打完的结局 + 找到的彩蛋 ----------
 const TL_EGGS={tl_cat:['桥头的小猫','cat','它对郁金香一点兴趣也没有'],tl_skate:['滑冰的孩子','skate','冻住的运河上'],tl_snowman:['插着纸花的雪人','snowman','城里有人堆了雪人'],tl_mill:['风车','mill','城外转个不停'],
@@ -8450,7 +8466,7 @@ const Hall={
   },
   async pick(c,p){
     const sv=c.save(),cont=sv&&sv.mode===p.k;
-    const i=await card(`<span class="eyebrow">${c.year} · ${c.name}${c.tag}</span><h2>${p.name}</h2><p>${p.d}</p>${p.sub?`<p class="muted">${p.sub}</p>`:''}${cont?'<p class="muted">你上次在这个身份里还没玩完。</p>':''}`,
+    const i=await card(`<span class="eyebrow">${c.year} · ${c.name}${c.tag}</span><h2>${p.name}</h2><p class="pline">${p.line}</p><p>${p.d}</p>${p.sub?`<p class="muted">${p.sub}</p>`:''}${cont?'<p class="muted">你上次在这个身份里还没玩完。</p>':''}`,
       [...(cont?[{label:'继续上次',primary:1}]:[]),{label:cont?'从头开始':'就是他了',primary:!cont},{label:'再想想'}]);
     if(cont&&i===0){enterCase(c,()=>{if(!c.load())toast('存档读不出来，从头开始吧');});return;}
     if(i===(cont?1:0))enterCase(c,p.go);
@@ -8486,18 +8502,45 @@ Object.assign(LOOK,{visitor:{head:'fox',fur:'#E8C9A0',fur2:'#C9853F',muz:'#FBFAF
 const _pBeast=paintBeast;
 paintBeast=function(L,dir,set,rect){_pBeast(L,dir,set,rect);if(L.fur!=='#E8C9A0')return;if(dir!=='up'){set(4,2,'#3A2A1E');set(5,4,'#3A2A1E');set(6,4,'#3A2A1E');set(10,5,'#C9853F');set(11,5,'#C9853F');}};
 buildSprite('visitor',{});
-// ---------- 封面：雨夜里老银行的大门 ----------
+// ---------- 封面：雨夜，窗里一屋子人举着手，猫站在窗外 ----------
+// 藏了一层：玩完任何一局再回来，窗里的手都放下了。
 G.drawTitle=function(){
-  const t=G.t;const sky=g.createLinearGradient(0,0,0,IH);sky.addColorStop(0,'#10141F');sky.addColorStop(1,'#2A2A38');g.fillStyle=sky;g.fillRect(0,0,IW,IH);
-  const bx=Math.round(IW*.4),bw=Math.round(IW*.58),by=Math.round(IH*.2),bh=Math.round(IH*.58);
-  g.fillStyle='#4A3A3A';g.fillRect(bx,by,bw,bh);g.fillStyle='#5A4646';for(let yy=by;yy<by+bh;yy+=6)g.fillRect(bx,yy,bw,1);
-  g.fillStyle='#3A2A2A';g.fillRect(bx-6,by-10,bw+12,12);g.fillStyle='#C9A24E';g.fillRect(bx-6,by+2,bw+12,1);
-  for(let i=0;i<4;i++){const wx=bx+10+i*Math.round((bw-30)/3);g.fillStyle='#C9A24E';g.fillRect(wx,by+16,16,26);g.fillStyle=i===1||i===2?'#FFD98A':'#2A2238';g.fillRect(wx+2,by+18,12,22);}
-  const dx=bx+bw/2;g.fillStyle='#2A1A12';g.fillRect(dx-12,by+bh-34,24,34);g.fillStyle='#FFD98A';g.fillRect(dx-9,by+bh-31,18,31);g.fillStyle='rgba(255,217,138,.15)';g.fillRect(dx-30,by+bh,60,IH-by-bh);
-  g.fillStyle='#1A1A22';g.fillRect(0,by+bh,IW,IH-by-bh);g.fillStyle='rgba(255,217,138,.08)';g.fillRect(0,by+bh,IW,2);
-  g.fillStyle='#2A2A30';g.fillRect(bx-24,by+bh-40,2,40);g.fillStyle='#FFD98A';g.fillRect(bx-27,by+bh-44,8,4);
-  g.fillStyle='rgba(170,190,230,.5)';for(let i=0;i<90;i++){const x=((i*37.7+t*30)%(IW+20))-10,y=((i*53.3+t*160)%(IH+20))-10;g.fillRect(Math.round(x),Math.round(y),1,4);}
-  drawSprite('visitor',dx+Math.sin(t*.4)*30,by+bh+20,Math.cos(t*.4)>0?'right':'left',[1,0,2,0][Math.floor(t*6)%4]);
+  const t=G.t,R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
+  const tall=IH>IW*1.1,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const st=store.get('arch_stamps')||{},done=Object.values(st).some(c=>Object.keys(c).length);
+  const sky=g.createLinearGradient(0,0,0,IH);sky.addColorStop(0,'#0E121C');sky.addColorStop(1,'#2A2A38');g.fillStyle=sky;g.fillRect(0,0,IW,IH);
+  const base=Math.round(IH*(tall?.7:.8)),bx=tall?-8:Math.round(IW*.4),bw=tall?IW+16:Math.round(IW*.57),bh=Math.min(Math.round(IH*(tall?.4:.62)),150),by=base-bh;
+  R(bx,by,bw,bh,'#43343A');for(let y=by+5;y<base;y+=6)R(bx,y,bw,1,'#4E3D43');
+  R(bx-6,by-9,bw+12,10,'#33262C');R(bx-6,by+1,bw+12,1,'#C9A24E');
+  // 门
+  const dw=24,dx=bx+bw-(tall?20:18)-dw,dh=44;R(dx-3,base-dh-3,dw+6,dh+3,'#2A1A12');R(dx,base-dh,dw,dh,'#5A3A24');R(dx+3,base-dh+4,dw-6,14,'#FFD98A');R(dx+11,base-dh+4,2,14,'#5A3A24');R(dx+3,base-dh+23,dw-6,16,'#4A2E1C');R(dx+dw-5,base-dh+21,2,2,'#C9A24E');
+  // 大窗
+  const wx=bx+(tall?18:14),ww=dx-14-wx,wh=Math.min(tall?84:72,bh-34),wy=base-18-wh;
+  R(wx-3,wy-3,ww+6,wh+6,'#2A1A12');const gl=g.createLinearGradient(0,wy,0,wy+wh);gl.addColorStop(0,'#FFE3A0');gl.addColorStop(1,'#E8A54A');g.fillStyle=gl;g.fillRect(wx,wy,ww,wh);
+  g.save();g.beginPath();g.rect(wx,wy,ww,wh);g.clip();
+  // 屋里的人：只有剪影
+  const n=6,gap=ww/n,quiet=3,D='#3A2018'; // 六个人，每格窗两个；有一个始终没举手
+  for(let i=0;i<n;i++){
+    const cx=Math.round(wx+gap*(i+.5)-3),hy=wy+wh-30-[3,0,5,1,6,2][i],up=!done&&i!==quiet,b=still?0:Math.round(Math.max(0,Math.sin(t*1.3+i*1.9))*1.4);
+    R(cx-7,hy+12,14,40,D);R(cx-6,hy+10,12,2,D);R(cx-2,hy+8,4,3,D);R(cx-3,hy,6,9,D);R(cx-4,hy+2,8,5,D); // 身子、脖子、圆头
+    if(i===0||i===4){R(cx-7,hy,14,2,D);R(cx-4,hy-4,8,4,D);}                    // 宽檐帽
+    else if(i===1){R(cx-4,hy-1,8,3,D);R(cx+2,hy-3,4,4,D);}                      // 丸子头
+    else if(i===2){R(cx-5,hy,10,9,D);R(cx-4,hy-1,8,1,D);}                       // 长发
+    else if(i===5){R(cx-4,hy-2,8,3,D);R(cx-7,hy,4,1,D);}                        // 鸭舌帽
+    if(up){const h=[19,24,17,0,21,18][i]+b;                                     // 手臂从肩膀斜着伸上去，再张开手掌
+      for(let k=0;k<h;k++)R(cx+5+Math.min(4,Math.floor(k/3)),hy+13-k,4,1,D);
+      const px=cx+9,py=hy+13-h;R(px-1,py-3,5,4,D);R(px-1,py-6,1,3,D);R(px+1,py-7,1,4,D);R(px+3,py-6,1,3,D);R(px-3,py-3,2,1,D);}
+  }
+  g.restore();
+  for(let k=1;k<3;k++)R(wx+ww*k/3-1,wy,2,wh,'#2A1A12');R(wx,wy+13,ww,2,'#2A1A12');R(wx-5,wy+wh+3,ww+10,3,'#33262C');
+  // 地面和光
+  R(0,base,IW,IH-base,'#15161E');R(0,base,IW,1,'#3A3A46');
+  g.fillStyle='rgba(255,205,120,.13)';g.beginPath();g.moveTo(wx,base+1);g.lineTo(wx+ww,base+1);g.lineTo(wx+ww+12,base+26);g.lineTo(wx-12,base+26);g.fill();
+  for(let i=0;i<9;i++)R(wx+((i*29)%ww),base+5+((i*11)%20),7+(i%3)*4,1,'rgba(255,217,138,.20)');
+  // 猫：站在窗外往里看，偶尔回头看一眼你
+  const look=!still&&(t%11)>9;drawSprite('visitor',Math.round(wx+ww*(tall?.5:.42)),base+16,look?'down':'up',0);
+  // 雨
+  g.fillStyle='rgba(170,190,230,.42)';const T=still?0:t;for(let i=0;i<90;i++){const x=((i*37.7+T*26)%(IW+20))-10,y=((i*53.3+T*150)%(IH+20))-10;g.fillRect(Math.round(x),Math.round(y),1,4);}
 };
 setEdition('hall');
 window.__HUB={goHall,CASES,setEdition,Hall,trophies};
