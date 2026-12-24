@@ -1,8 +1,11 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="zh-CN"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>金融档案馆（暂名）</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&family=ZCOOL+QingKe+HuangYou&family=Noto+Sans+SC:wght@400;500;700&family=VT323&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&family=ZCOOL+QingKe+HuangYou&family=VT323&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 上面的字体不挡开场：media="print" 让浏览器先画游戏，字体到了再换上。连不上谷歌也照样能玩。
+     正文用手机和电脑自带的黑体（和 Noto Sans SC 几乎一样），不再下载，省约 0.9 MB 流量。 -->
 <style>
 /* 布局：像素游戏舞台（低分辨率画布按整数倍放大），像素面板式的状态栏、对话框和菜单叠在上面；下方是操作说明、结局与彩蛋图鉴、名词卡。
    调色板取自雪地露营像素画：奶油雪白、灰绿树林、石板蓝、暖色灯光。舞台内颜色固定，页面外框跟随主题。 */
@@ -52,7 +55,7 @@ p{margin:0}
 .sb.off{opacity:.55}
 .touch.dim .joy{opacity:.15;pointer-events:none}
 .touch.hideall{display:none!important}
-@media (pointer:coarse),(max-width:640px){.sb{font-size:15px;padding:8px 12px;min-height:42px;min-width:44px}#bFull,#bMus{display:none!important}.sbtns{gap:6px}}
+@media (pointer:coarse),(max-width:640px){.sb{font-size:15px;padding:8px 12px;min-height:44px;min-width:44px}#bFull,#bMus{display:none!important}.sbtns{gap:6px}}
 .toast{z-index:30}
 @media (max-width:640px){.toast{top:auto;bottom:168px;font-size:15px;white-space:normal;text-align:center}}
 .card .btns{position:sticky;bottom:-18px;background:var(--panel);padding:10px 0 6px;margin:0 0 -6px;border-top:1px solid #33455A;z-index:2}
@@ -323,6 +326,7 @@ p{margin:0}
 .term .tx.g span{background:#2F4A3E;color:#9FD0A8}
 .dterm .tx{font-size:12px;opacity:.85;margin-top:2px}.dterm .tx span{font-weight:700;margin-right:6px}
 body.play{overflow:hidden}
+html:has(body.play),body.play,body.play .card{overscroll-behavior:none} /* 在卡片上往下拉，不会触发浏览器的“下拉刷新” */
 body.play .stage{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;border:0;box-shadow:none;z-index:40}
 :fullscreen.stage,.stage:fullscreen{width:100vw;height:100vh;border:0}
 details.tx{margin-top:4px;font-size:12.5px;line-height:1.55}
@@ -493,7 +497,9 @@ body.ed-hall .cmp-r{background:#24382F!important;border-left-color:#C9A24E!impor
 const rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const $2=n=>Number(n).toFixed(2);
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// 流程编号：回会客厅、换视角、读档时加一。之前没演完的剧情（还在等的 sleep / say / choose / card）就此作废，不会跑回来捣乱。
+let FLOW=0;
+const sleep=ms=>new Promise(r=>{const f=FLOW;setTimeout(()=>{if(f===FLOW)r();},ms);});
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
 let SEED=1;const srand=()=>{SEED=(SEED*16807)%2147483647;return SEED/2147483647;};
@@ -834,6 +840,9 @@ function drawProp(ch,tx,ty,t){
 // ================= 输入 =================
 const keys={};
 const listeners=[];
+const unlisten=fn=>{const i=listeners.indexOf(fn);if(i>=0)listeners.splice(i,1);};
+let TAP=null; // 过场动画、MV 用：点画面继续
+$('cv').addEventListener('pointerdown',e=>{if(TAP)TAP(e);});
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(G.mode&&['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
@@ -848,7 +857,6 @@ addEventListener('keydown',e=>{
   if(k==='n')askEndTurn();
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;G.hold=false;});
 const joy={x:0,y:0,id:null};
 function joyMove(e){const r=$('joy').getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const L=Math.hypot(dx,dy),Mx=44;if(L>Mx){dx*=Mx/L;dy*=Mx/L;}joy.x=dx/Mx;joy.y=dy/Mx;$('knob').style.transform=`translate(${dx}px,${dy}px)`;}
 $('joy').addEventListener('pointerdown',e=>{joy.id=e.pointerId;$('joy').setPointerCapture(e.pointerId);joyMove(e);});
@@ -860,6 +868,9 @@ $('tA').addEventListener('pointerdown',e=>{e.preventDefault();G.hold=true;for(co
 $('tB').addEventListener('pointerdown',e=>{e.preventDefault();for(const fn of [...listeners])if(fn('q'))return;if(G.mode&&!G.lock)openMenu();});
 function inputVec(){let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);let y=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);x+=joy.x;y+=joy.y;const L=Math.hypot(x,y);if(L>1){x/=L;y/=L;}return{x,y};}
 const holding=()=>!!(keys[' ']||keys.e||keys.j||G.hold);
+// 切走、来电话、回会客厅时，把按住的都松开，不然回来会自己走
+function releaseInput(){for(const k in keys)keys[k]=false;G.hold=false;joyEnd();}
+$('joy').addEventListener('lostpointercapture',joyEnd);addEventListener('blur',releaseInput);
 
 // ================= 音效（极简方波） =================
 let AC=null;
@@ -873,7 +884,12 @@ function sfx(type){
 }
 
 // ================= 对话系统（async） =================
-const G={mode:null,lock:0,t:0,hold:false,state:null};
+const G={mode:null,_lock:0,get lock(){return this._lock;},set lock(n){this._lock=Math.max(0,n);},t:0,hold:false,state:null};
+// 丢下手头的一切，从干净的状态开始（回会客厅、开始一局、读档都走这里）
+function resetFlow(){
+  FLOW++;listeners.length=0;TAP=null;G.lock=0;G.overlay=null;IRIS=null;SPEAK=null;if(G.unbar)G.unbar();
+  $('dlg').hidden=true;$('dlg').onclick=null;$('over').hidden=true;releaseInput();
+}
 let typing=null;
 let dlgHideT=0;function showDlg(on){const d=$('dlg');if(on&&d.hidden&&performance.now()-dlgHideT>220){d.classList.remove('anim');void d.offsetWidth;d.classList.add('anim');}if(!on&&!d.hidden){dlgHideT=performance.now();SPEAK=null;}d.hidden=!on;}
 function setFace(spr,msg){const f=$('face');clearInterval(faceBlink);
@@ -893,9 +909,9 @@ async function say(name,msg,spr){
   listeners.push(fn);
   $('dlg').onclick=()=>{skip=true;};
   for(let i=0;i<=plain.length&&!skip;i+=2){el.textContent=plain.slice(0,i);if(i%6===0)sfx('talk');await sleep(18);}
-  el.innerHTML=msg;listeners.splice(listeners.indexOf(fn),1);
+  el.innerHTML=msg;unlisten(fn);
   $('dmore').hidden=false;
-  await new Promise(res=>{const f2=k=>{if(['e',' ','enter','j'].includes(k)){done();return true;}return false;};let fired=false;const done=()=>{if(fired)return;fired=true;listeners.splice(listeners.indexOf(f2),1);$('dlg').onclick=null;res();};listeners.push(f2);setTimeout(()=>{$('dlg').onclick=done;},60);});
+  await new Promise(res=>{const f2=k=>{if(['e',' ','enter','j'].includes(k)){done();return true;}return false;};let fired=false;const flow=FLOW,done=()=>{if(fired||flow!==FLOW)return;fired=true;unlisten(f2);$('dlg').onclick=null;res();};listeners.push(f2);setTimeout(()=>{if(flow===FLOW)$('dlg').onclick=done;},60);});
   showDlg(false);G.lock--;
 }
 async function choose(name,msg,opts,spr,timeout){
@@ -906,7 +922,7 @@ async function choose(name,msg,opts,spr,timeout){
   let sel=list.findIndex(o=>!o.disabled);const btns=[...box.querySelectorAll('.opt')];
   const mark=()=>btns.forEach((b,i)=>b.classList.toggle('sel',i===sel));mark();
   const r=await new Promise(res=>{
-    let done=false;const fin=i=>{if(done)return;done=true;listeners.splice(listeners.indexOf(fn),1);res(i);};
+    let done=false;const fin=i=>{if(done)return;done=true;unlisten(fn);res(i);};
     const fn=k=>{
       if(/^[1-9]$/.test(k)){const i=+k-1;if(list[i]&&!list[i].disabled){fin(i);}return true;}
       if(k==='arrowdown'||k==='s'){do{sel=(sel+1)%list.length}while(list[sel].disabled);mark();return true;}
@@ -927,7 +943,7 @@ function card(html,buttons=[{label:'继续',primary:1}]){
     $('ocard').innerHTML=html+`<div class="btns">${buttons.map((b,i)=>`<button class="btn ${b.primary?'primary':''}" data-i="${i}">${b.label}</button>`).join('')}</div>`;
     $('ocard').scrollTop=0;refreshDict();cardFX(html);
     const bs=[...$('ocard').querySelectorAll('.btn')];
-    let done=false;const fin=i=>{if(done)return;done=true;listeners.splice(listeners.indexOf(fn),1);$('over').hidden=true;G.lock--;res(i);};
+    let done=false;const fin=i=>{if(done)return;done=true;unlisten(fn);$('over').hidden=true;G.lock--;res(i);};
     const choice=buttons.some(b=>b.choice);
     const fn=k=>{if(/^[1-9]$/.test(k)&&buttons[+k-1]){fin(+k-1);return true;}if(['e',' ','enter'].includes(k)){if(choice){toast('点一下选项，或者按数字键');return true;}fin(Math.max(0,buttons.findIndex(b=>b.primary)));return true;}return true;};
     const t0=performance.now();listeners.push(fn);bs.forEach((b,i)=>b.addEventListener('click',()=>{if(performance.now()-t0>250)fin(i);}));
@@ -948,7 +964,7 @@ let IRIS=null;
 function fadeTo(fn){return new Promise(res=>{G.lock++;IRIS={t:0,ph:'close',fn:async()=>{await fn();},res};});}
 function stepIris(dt){
   if(!IRIS)return;IRIS.t+=dt;
-  if(IRIS.ph==='close'&&IRIS.t>=.35){IRIS.ph='wait';Promise.resolve(IRIS.fn()).then(()=>{IRIS.ph='open';IRIS.t=0;});}
+  if(IRIS.ph==='close'&&IRIS.t>=.35){const I=IRIS;I.ph='wait';I.fn().catch(oops).then(()=>{I.ph='open';I.t=0;});} // 出错也要把画面打开，不能一直黑着
   else if(IRIS.ph==='open'&&IRIS.t>=.35){const r=IRIS.res;IRIS=null;G.lock--;r();}
 }
 function drawIris(){
@@ -2546,15 +2562,42 @@ function render(){
 }
 const FLAKES=[...Array(70)].map(()=>({x:Math.random(),y:Math.random(),s:Math.random()}));
 function drawSnowfall(){g.fillStyle=C.cream;FLAKES.forEach(f=>{const y=((f.y+G.t*0.05*(0.5+f.s))%1)*IH,x=((f.x+Math.sin(G.t*.7+f.y*9)*.01)%1)*IW;g.fillRect(Math.round(x),Math.round(y),f.s>.7?2:1,f.s>.7?2:1);});}
+// 出错保护：剧情或画面里冒出一个错，最多丢掉那一步，不能让整局停住
+let ERR=false,ERR_T=0,ERR_N=0;
+function oops(e){console.error(e);ERR=true;}
+addEventListener('error',e=>{if(e.error)oops(e.error);});
+addEventListener('unhandledrejection',e=>oops(e.reason));
+function rescueTick(dt){
+  if(!ERR)return;
+  const S=G.state,busy=!$('dlg').hidden||!$('over').hidden||!$('mv').hidden||G.overlay||IRIS||G.unbar||document.querySelector('.tlab');
+  if(!G.lock&&!(S&&S.inTurnEnd)){ERR=false;ERR_T=0;return;}
+  if(busy){ERR_T=0;return;}
+  if((ERR_T+=dt)<1.5)return; // 锁着，可是屏幕上没有任何东西在等玩家：松开
+  resetFlow();if(S)S.inTurnEnd=false;ERR=false;ERR_T=0;
+  if(G.mode&&G.mode!=='hall'){$('hud').hidden=false;$('side').hidden=false;}
+  toast('刚才卡了一下，已经接上了');
+}
+let RENDER_T=0;
 function loop(now){
+  requestAnimationFrame(loop); // 放在最前面：这一帧出错，下一帧还在
+  if(now-last<10)return; // 120 / 144 赫兹的屏幕减半，省电；60 和 90 不变
   const dt=clamp((now-last)/1000,0,.05);last=now;
-  update(dt);render();
-  M.setTransform(1,0,0,1,0,0);M.imageSmoothingEnabled=false;
-  M.drawImage(buf,0,0,IW,IH,0,0,IW*SC*DPR,IH*SC*DPR);
-  flushText();
-  autosaveTick(dt);immersiveTick();unstickTick(dt);
+  try{
+    update(dt);
+    // 玩家在看字，不用画得那么勤：卡片盖着时一秒 10 次，说话时一秒 30 次
+    if(G.overlay||IRIS||now-RENDER_T>=(!$('over').hidden?100:!$('dlg').hidden?30:0)){
+      RENDER_T=now;render();
+      M.setTransform(1,0,0,1,0,0);M.imageSmoothingEnabled=false;
+      M.drawImage(buf,0,0,IW,IH,0,0,IW*SC*DPR,IH*SC*DPR);
+      flushText();
+    }
+    ERR_N=0;
+  }catch(e){
+    oops(e);TQ.length=0;buf.width=IW; // 重设宽度 = 清掉画了一半的状态
+    if(++ERR_N>60){ERR_N=0;const c=CASES.find(c=>c.persp.some(p=>p.k===G.mode));goHall(c&&c.id);toast('这里出了点问题，先回来歇一下，进度还在');} // 连着一秒都画不出来
+  }
+  autosaveTick(dt);immersiveTick();unstickTick(dt);rescueTick(dt);
   hudT-=dt;if(hudT<=0&&G.role&&G.mode){hudT=.25;const hh=timeHUD()+G.role.hud();if(hh!==hudLast){$('hud').innerHTML=hh;hudLast=hh;}priceTick();renderTasks();}
-  requestAnimationFrame(loop);
 }
 
 // ================= 任务列表 =================
@@ -2602,7 +2645,7 @@ function openMap(){
   const px_=MAP&&MAP.outdoor?P.x/TS:(RETURN?RETURN.x/TS:0),py_=MAP&&MAP.outdoor?P.y/TS:(RETURN?RETURN.y/TS:0);
   c.fillStyle=C.red;c.fillRect(px_*sc-4,py_*sc-4,8,8);c.fillStyle=C.cream;c.fillRect(px_*sc-2,py_*sc-2,4,4);
   let done=false;
-  const close=(id)=>{if(done)return;done=true;listeners.splice(listeners.indexOf(fn),1);$('over').hidden=true;G.lock--;if(id)travelTo(id);};
+  const close=(id)=>{if(done)return;done=true;unlisten(fn);$('over').hidden=true;G.lock--;if(id)travelTo(id);};
   const fn=k=>{if(k==='m'||k==='escape'||k==='e'||k===' '||k==='enter'){close();return true;}return true;};
   listeners.push(fn);
   $('mapClose').addEventListener('click',()=>close());
@@ -3410,11 +3453,11 @@ function circuitScene(o){
       if(sc.end){g.fillStyle='rgba(17,22,31,.7)';g.fillRect(x,y+h/2-20,w,34);text(`收盘 $${o.to.toFixed(2)}　全天 ${N} 次熔断`,IW/2,y+h/2-4,{size:9,col:C.cream});text(coarse?'点屏幕继续':'按 E 继续',IW/2,y+h/2+9,{size:7,col:C.lamp});}
       else if(sc.t>4)text(coarse?'点屏幕跳过':'按 E 跳过',IW-30,IH-5,{size:6,col:C.sage});
     };
-    const finish=()=>{listeners.splice(listeners.indexOf(fn),1);$('cv').removeEventListener('pointerdown',tap);G.overlay=null;$('hud').hidden=false;$('side').hidden=false;G.lock--;res();};
+    const finish=()=>{unlisten(fn);TAP=null;G.overlay=null;$('hud').hidden=false;$('side').hidden=false;G.lock--;res();};
     const go=()=>{if(sc.end){if(sc.t>sc.endT+0.8)finish();}else if(sc.t>4){sc.h=N;sc.p=o.to;sc.ticks.push(o.to);sc.ph='end';sc.end=true;sc.endT=sc.t;}};
     const fn=k=>{if(['e',' ','enter','j'].includes(k)){go();return true;}return true;};
     const tap=()=>go();
-    listeners.push(fn);$('cv').addEventListener('pointerdown',tap);
+    listeners.push(fn);TAP=tap;
     G.overlay=sc;$('hud').hidden=true;$('side').hidden=true;
   });
 }
@@ -3599,9 +3642,9 @@ function victoryScene(gain,spr){
       const u=Math.min(1,t/2.2);text(`+${Math.round(gain*u)} 万`,IW/2,Math.round(IH*.86),{size:14,col:C.mint,font:'mono'});
       text('空头赢了',IW/2,Math.round(IH*.94),{size:7,col:C.lamp});
       if(t>2.4)text(coarse?'点屏幕继续':'按 E 继续',IW-26,IH-4,{size:6,col:C.sage});};
-    const fin=()=>{if(sc.t<1.5)return;listeners.splice(listeners.indexOf(fn),1);$('cv').removeEventListener('pointerdown',tap);G.overlay=null;$('hud').hidden=false;$('side').hidden=false;G.lock--;res();};
+    const fin=()=>{if(sc.t<1.5)return;unlisten(fn);TAP=null;G.overlay=null;$('hud').hidden=false;$('side').hidden=false;G.lock--;res();};
     const fn=k=>{if(['e',' ','enter','j','escape'].includes(k))fin();return true;};const tap=()=>fin();
-    listeners.push(fn);$('cv').addEventListener('pointerdown',tap);G.overlay=sc;sfx('egg');
+    listeners.push(fn);TAP=tap;G.overlay=sc;sfx('egg');
   });
 }
 // ================= 昼夜与四季 =================
@@ -4566,7 +4609,7 @@ function playHistory(kind){
     };
     const go=k=>{if(done)return;if(k<0)k=0;if(k>=N)return startOutro();setScene(k);};
     const finish=()=>{if(done)return;done=true;MVM.stop();const prev=SC[i];if(prev&&prev.__orig){prev.actors=prev.__orig;delete prev.__orig;}
-      listeners.splice(listeners.indexOf(fn),1);cvs.removeEventListener('pointerdown',tap);['mvPr','mvPl','mvNx','mvM','mvX','mvTL'].forEach(id=>$(id).onclick=null);
+      unlisten(fn);TAP=null;['mvPr','mvPl','mvNx','mvM','mvX','mvTL'].forEach(id=>$(id).onclick=null);
       cvs.style.transform='';cvs.style.transformOrigin='';mv.classList.remove('on');mv.hidden=true;O.hidden=true;MV_ON=false;G.overlay=null;$('hud').hidden=false;$('side').hidden=false;G.lock--;res();};
     const setPause=p=>{paused=p;mv.classList.toggle('paused',p);MVM.pause(p);$('mvPl').setAttribute('aria-label',p?'播放':'暂停');$('mvPi').innerHTML=p?'<path d="M7 5v14l12-7z"/>':'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';};
     const next=()=>{if(outro){finish();return;}go(i+1);};
@@ -4597,7 +4640,7 @@ function playHistory(kind){
       if(outro||i<0){g.fillStyle=C.o;g.fillRect(0,0,IW,IH);mvExtras(outro?'hope':'up',sc.t,{});return;}
       const s=SC[i];drawReel(s,t);mvExtras(s.__mood,t,s.__mv||{});
     };
-    listeners.push(fn);cvs.addEventListener('pointerdown',tap);G.overlay=sc;
+    listeners.push(fn);TAP=tap;G.overlay=sc;
   });
 }
 function compareRows(kind){
@@ -5230,10 +5273,10 @@ const Whale={
 // 计时条小游戏
 function timingBar(label){
   return new Promise(res=>{
-    G.lock++;let t=0;const sp=1.6+Math.random()*.4;
-    const prev=G.role.drawScreen;
-    G.role.drawScreen=()=>{prev&&prev.call(G.role);t+=1/60;const x=IW/2-60,y=IH/2-6;g.fillStyle=C.o;g.fillRect(x-2,y-2,124,16);g.fillStyle=C.slate3;g.fillRect(x,y,120,12);g.fillStyle=C.gold;g.fillRect(x+54,y,12,12);g.fillStyle=C.amber;g.fillRect(x+40,y,14,12);g.fillRect(x+66,y,14,12);const p=(Math.sin(t*sp*Math.PI)+1)/2;g.fillStyle=C.cream;g.fillRect(Math.round(x+p*118),y-3,2,18);text(label,IW/2,y-6,{size:7,col:C.lamp});G._bar=p;};
-    const fn=k=>{if(['e',' ','enter','j'].includes(k)){listeners.splice(listeners.indexOf(fn),1);G.role.drawScreen=prev;G.lock--;const d=Math.abs(G._bar-0.5);res(clamp(1-d*4,0,1));return true;}return false;};
+    G.lock++;const t0=G.t,sp=1.6+Math.random()*.4;
+    const role=G.role,prev=role.drawScreen;G.unbar=()=>{role.drawScreen=prev;G.unbar=null;};
+    role.drawScreen=()=>{prev&&prev.call(role);const t=G.t-t0,x=IW/2-60,y=IH/2-6;g.fillStyle=C.o;g.fillRect(x-2,y-2,124,16);g.fillStyle=C.slate3;g.fillRect(x,y,120,12);g.fillStyle=C.gold;g.fillRect(x+54,y,12,12);g.fillStyle=C.amber;g.fillRect(x+40,y,14,12);g.fillRect(x+66,y,14,12);const p=(Math.sin(t*sp*Math.PI)+1)/2;g.fillStyle=C.cream;g.fillRect(Math.round(x+p*118),y-3,2,18);text(label,IW/2,y-6,{size:7,col:C.lamp});G._bar=p;};
+    const fn=k=>{if(['e',' ','enter','j'].includes(k)){unlisten(fn);G.unbar();G.lock--;const d=Math.abs(G._bar-0.5);res(clamp(1-d*4,0,1));return true;}return false;};
     listeners.push(fn);
   });
 }
@@ -6239,9 +6282,9 @@ function ffScene(d0,d1,title){
       text(`股价 $${cur[1].toFixed(2)}`,IW/2,IH-24,{size:9,col:C.cream,font:'mono'});
       text(`你的账户 $${Math.round(val)}（${pl>=0?'赚':'亏'} $${Math.abs(Math.round(pl))}）`,IW/2,IH-10,{size:8,col:pl>=0?C.mint:C.rose});
       if(sc.done)text(coarse?'点屏幕继续':'按 E 继续',IW-26,IH-2,{size:6,col:C.sage});};
-    const fin=()=>{if(!sc.done){sc.t=dur;return;}listeners.splice(listeners.indexOf(fn),1);$('cv').removeEventListener('pointerdown',tap);G.overlay=null;$('hud').hidden=false;$('side').hidden=false;G.lock--;S.day=d1;res();};
+    const fin=()=>{if(!sc.done){sc.t=dur;return;}unlisten(fn);TAP=null;G.overlay=null;$('hud').hidden=false;$('side').hidden=false;G.lock--;S.day=d1;res();};
     const fn=k=>{if(['e',' ','enter','j'].includes(k))fin();return true;};const tap=()=>fin();
-    listeners.push(fn);$('cv').addEventListener('pointerdown',tap);G.overlay=sc;
+    listeners.push(fn);TAP=tap;G.overlay=sc;
   });
 }
 const Tutor={
@@ -6821,7 +6864,7 @@ HISTORY.retail={title:'历史上的散户',sub:'2019 — 2021',scenes:[
     actors:[...queue(5,[17,20],[11,23],.3,.6)]},
 ]};
 // ================= 自动存档 =================
-// 每隔几秒、在没有对话和动画的时候存一次。标题页出现“继续上次”。
+// 没有对话和动画的时候，每秒看一次，有变化就存；切到后台、关网页时再存一次。每个视角各存一份，互不覆盖。
 const SAVE_KEY='lk2_save';
 const MODE_NAME={whale:'鹿 · 管理层',wolf:'狼 · 做空者',reborn:'东山再起',tutor:'新手关',retail:'散户小林'};
 function canSave(){const S=G.state;return !!(G.role&&G.mode&&S&&!S.over&&!S.inTurnEnd&&!['fall','done','ipo'].includes(S.ch)&&G.role!==Fall&&MAP&&!G.lock&&!G.overlay&&!(S.events&&S.events.length)&&$('over').hidden&&$('dlg').hidden);}
@@ -6829,16 +6872,17 @@ function saveGame(){
   if(!canSave())return false;
   try{
     const d={v:1,mode:G.mode,state:G.state,rows:G.town?G.town.rows:null,map:MAP.outdoor?null:{base:MAP.base,id:MAP.id},P:{x:P.x,y:P.y,dir:P.dir,spr:P.spr},RET:RETURN,
-      signs:{deer:BUILDINGS.find(b=>b.id==='deer').sign,rival:BUILDINGS.find(b=>b.id==='rival').sign},noSnow:!!G.noSnow,t:Date.now()};
-    localStorage.setItem(SAVE_KEY,JSON.stringify(d,(k,v)=>typeof v==='function'?undefined:v));return true;
+      signs:{deer:BUILDINGS.find(b=>b.id==='deer').sign,rival:BUILDINGS.find(b=>b.id==='rival').sign},noSnow:!!G.noSnow};
+    putSave(SAVE_KEY,d);return true;
   }catch(e){return false;}
 }
-function savedInfo(){const d=store.get(SAVE_KEY);if(!d||!d.state||!MODE_NAME[d.mode])return null;return d;}
-function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
-function loadGame(){
-  const d=savedInfo();if(!d)return false;
+const LK_MODES=Object.keys(MODE_NAME);
+function savedInfo(k=PICK){return getSave(SAVE_KEY,LK_MODES,k);}
+function clearSave(){dropSave(SAVE_KEY,G.mode);}
+function loadGame(k=PICK){
+  const d=getSave(SAVE_KEY,LK_MODES,k);if(!d)return false;
   const role={whale:Whale,wolf:Wolf,reborn:Reborn,tutor:Tutor,retail:Retail}[d.mode];if(!role)return false;
-  $('title').hidden=true;$('hud').hidden=false;$('side').hidden=false;$('touch').hidden=!coarse;listeners.length=0;G.lock=0;G.overlay=null;IRIS=null;$('dlg').hidden=true;$('over').hidden=true;
+  $('title').hidden=true;$('hud').hidden=false;$('side').hidden=false;$('touch').hidden=!coarse;resetFlow();$('dlg').hidden=true;$('over').hidden=true;
   resetWorld();
   if(!SPR.ceo2)buildSprite('ceo2',{head:'human',over:['glasses','slick','brows'],pal:{h:'#22222C',H:C.o,c:C.slate3,C:C.navy,t:C.gold,p:C.ink,P:C.o},bg:C.sage3});
   G.mode=d.mode;G.role=role;G.state=d.state;const S=G.state;S.events=[];S.inTurnEnd=false;S.chapterJump=false;
@@ -6857,13 +6901,33 @@ function refreshContinue(){
   const ago=Math.max(1,Math.round((Date.now()-d.t)/60000));
   b.querySelector('.sm').textContent=MODE_NAME[d.mode].split(' · ')[0]+' · '+dateStr(d.state.day);b.dataset.d=`接着玩：${MODE_NAME[d.mode]}，游戏里的 ${dateStr(d.state.day)}，${ago<60?ago+' 分钟前':Math.round(ago/60)+' 小时前'}存的。`;
 }
-let SAVE_T=3;
-function autosaveTick(dt){
-  SAVE_T-=dt;if(SAVE_T>0)return;SAVE_T=3;
-  const S=G.state;
-  if(G.mode&&S&&S.over){clearSave();return;}
-  saveGame();
+let SAVE_LAST='';
+function putSave(base,d){ // 内容没变就不写
+  const s=JSON.stringify(d,(k,v)=>typeof v==='function'?undefined:v);if(s===SAVE_LAST)return;
+  d.t=Date.now();localStorage.setItem(base+'_'+d.mode,JSON.stringify(d,(k,v)=>typeof v==='function'?undefined:v));SAVE_LAST=s;
 }
+// 某个视角的存档；不说是哪个，就给最近的一份。base 本身是老版本的存档（所有视角共用一份）
+function getSave(base,modes,k){
+  const L=[...modes.map(m=>store.get(base+'_'+m)),store.get(base)].filter(d=>d&&d.state&&modes.includes(d.mode)&&(!k||d.mode===k));
+  return L.sort((a,b)=>b.t-a.t)[0]||null;
+}
+function dropSave(base,k){
+  SAVE_LAST='';try{localStorage.removeItem(base+'_'+k);const o=store.get(base);if(o&&o.mode===k)localStorage.removeItem(base);}catch(e){}
+}
+let PICK=null; // 在会客厅里选了哪个视角：看存档、读存档都只找这个视角的
+let SAVE_T=1;
+function autosaveTick(dt){
+  SAVE_T-=dt;if(SAVE_T>0)return;
+  const S=G.state;
+  if(G.mode&&S&&S.over){SAVE_T=1;clearSave();return;}
+  if(canSave()){SAVE_T=1;saveGame();} // 正在说话时存不了，下一帧接着看
+}
+// 切到后台、锁屏、关网页：存一次，松开摇杆，声音停下；回来再接上
+function leavePage(){releaseInput();try{saveGame();}catch(e){}if(AC&&AC.state==='running')AC.suspend();}
+const mvPaused=()=>!$('mv').hidden&&$('mv').classList.contains('paused');
+function backToPage(){if(AC&&AC.state!=='running'&&!mvPaused())AC.resume().catch(()=>{});}
+document.addEventListener('visibilitychange',()=>document.hidden?leavePage():backToPage());
+addEventListener('pagehide',leavePage);addEventListener('pageshow',backToPage);
 
 // ================= 手机全屏 =================
 let IMM=false;
@@ -6984,7 +7048,7 @@ function musToggle(){
 }
 function musLabel(){const b=$('bMus');if(b){b.textContent=MUS.on?'♪':'♪̸';b.title=MUS.on?'关掉音乐':'打开音乐';b.classList.toggle('off',!MUS.on);}const l=$('lMus');if(l)l.textContent='音乐：'+(MUS.on?'开':'关');const t=$('tMus');if(t)t.textContent='音乐：'+(MUS.on?'开':'关');}
 // 浏览器要求先有一次点击或按键才能出声
-['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{if(MUS.on){musStart();if(AC&&AC.state==='suspended')AC.resume();}},{passive:true}));
+['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{if(MUS.on)musStart();if(AC&&AC.state!=='running'&&!document.hidden&&!mvPaused())AC.resume().catch(()=>{});},{passive:true}));
 // ================= 结局分享图 + 投资者自查清单 =================
 const ENDQ={
   w_honest:'数字慢一点没关系，真的就行。',w_coconut:'救公司的不是故事，是一杯好喝的咖啡。',w_admit:'认错很疼，但比被揭穿轻。',
@@ -7273,7 +7337,7 @@ const tlOpenMap=function(){
   const px_=MAP&&MAP.outdoor?P.x/TS:(RETURN?RETURN.x/TS:0),py_=MAP&&MAP.outdoor?P.y/TS:(RETURN?RETURN.y/TS:0);
   c.fillStyle=C.red;c.fillRect(px_*sc-4,py_*sc-4,8,8);c.fillStyle=C.cream;c.fillRect(px_*sc-2,py_*sc-2,4,4);
   let done=false;
-  const close=(id)=>{if(done)return;done=true;listeners.splice(listeners.indexOf(fn),1);$('over').hidden=true;G.lock--;if(id)travelTo(id);};
+  const close=(id)=>{if(done)return;done=true;unlisten(fn);$('over').hidden=true;G.lock--;if(id)travelTo(id);};
   const fn=k=>{if(k==='m'||k==='escape'||k==='e'||k===' '||k==='enter'){close();return true;}return true;};
   listeners.push(fn);
   $('mapClose').addEventListener('click',()=>close());
@@ -7519,7 +7583,7 @@ const TPX={ // 价格（档案和当年记录的大致走势；2 月 3 日以后
 function tpx(v,d){const S=G.state;d=d??S.day;let p=interp(TPX[v],d);if(S&&S.alkDay&&d>=TD(1637,2,4)&&d<=TD(1637,2,5)&&S.inAlk)p=v==='sw'?1600:4200;return Math.round(p);}
 function gld(n){return Math.round(n).toLocaleString('en-US')+' 盾';}
 function tlStartCommon(){
-  $('title').hidden=true;$('hud').hidden=false;$('side').hidden=false;$('touch').hidden=!coarse;listeners.length=0;G.lock=0;G.overlay=null;IRIS=null;$('dlg').hidden=true;$('over').hidden=true;
+  $('title').hidden=true;$('hud').hidden=false;$('side').hidden=false;$('touch').hidden=!coarse;resetFlow();$('dlg').hidden=true;$('over').hidden=true;
   G.town=buildHaarlem();REELTOWN=null;
 }
 function tlNPC(o){const n=npc(Object.assign({wander:false},o));placeNPC(n,o.tx,o.ty);if(o.dir)n.dir=o.dir;return n;}
@@ -7996,7 +8060,7 @@ const Printer={
         <div class="cmp t3">${avail.map(k=>`<button class="opt ${pickd.has(k)?'sel':''}" data-k="${k}" style="text-align:left"><span>${pickd.has(k)?'☑':'☐'} ${PMAT[k].t}</span><small>${PMAT[k].who} · ${SRC_NAME[PMAT[k].src]}　${'★'.repeat(PMAT[k].sell)}</small></button>`).join('')}</div>
         <div class="btns"><button class="btn primary" id="cmpGo" ${pickd.size===Math.min(3,avail.length)?'':'disabled'}>就这 ${pickd.size} 条</button></div>`;
         $('ocard').querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;if(pickd.has(k))pickd.delete(k);else if(pickd.size<3)pickd.add(k);draw();}));
-        $('cmpGo').addEventListener('click',async()=>{if(pickd.size!==Math.min(3,avail.length))return;listeners.splice(listeners.indexOf(fn),1);$('over').hidden=true;G.lock--;await this.printBook([...pickd]);res();});};
+        $('cmpGo').addEventListener('click',async()=>{if(pickd.size!==Math.min(3,avail.length))return;unlisten(fn);$('over').hidden=true;G.lock--;await this.printBook([...pickd]);res();});};
       const fn=k=>{if(/^[1-9]$/.test(k)){const kk=avail[+k-1];if(kk){if(pickd.has(kk))pickd.delete(kk);else if(pickd.size<3)pickd.add(kk);draw();}return true;}if(k==='enter'||k==='e'||k===' '){const b=$('cmpGo');if(b&&!b.disabled)b.click();return true;}return true;};
       listeners.push(fn);draw();
     });
@@ -8130,13 +8194,13 @@ Object.assign(MODE_NAME,{trader:'酒馆炒家',printer:'印刷商'});
 const _lkSave=saveGame,_lkSavedInfo=savedInfo,_lkClear=clearSave,_lkLoad=loadGame;
 function tlSave(){
   if(!canSave())return false;
-  try{const d={v:1,mode:G.mode,state:G.state,map:MAP.outdoor?null:{base:MAP.base,id:MAP.id},P:{x:P.x,y:P.y,dir:P.dir,spr:P.spr},RET:RETURN,t:Date.now()};
-    localStorage.setItem(TL_SAVE,JSON.stringify(d,(k,v)=>typeof v==='function'?undefined:v));return true;}catch(e){return false;}
+  try{const d={v:1,mode:G.mode,state:G.state,map:MAP.outdoor?null:{base:MAP.base,id:MAP.id},P:{x:P.x,y:P.y,dir:P.dir,spr:P.spr},RET:RETURN};
+    putSave(TL_SAVE,d);return true;}catch(e){return false;}
 };
-function tlSavedInfo(){const d=store.get(TL_SAVE);if(!d||!d.state||!['trader','printer'].includes(d.mode))return null;return d;};
-function tlClear(){try{localStorage.removeItem(TL_SAVE);}catch(e){}}
-function tlLoad(){
-  const d=tlSavedInfo();if(!d)return false;const role={trader:Trader,printer:Printer}[d.mode];
+function tlSavedInfo(k=PICK){return getSave(TL_SAVE,['trader','printer'],k);};
+function tlClear(){dropSave(TL_SAVE,G.mode);}
+function tlLoad(k=PICK){
+  const d=tlSavedInfo(k);if(!d)return false;const role={trader:Trader,printer:Printer}[d.mode];
   tlStartCommon();G.mode=d.mode;G.role=role;G.cur='ƒ';G.state=d.state;const S=G.state;S.events=[];S.inTurnEnd=false;S.chapterJump=false;
   if(d.map){MAP=buildRoom(d.map.base,d.map.id);const b=BUILDINGS.find(b=>b.id===d.map.id);if(b)MAP.name=b.sign;role.setupRoom(MAP);}else{MAP=G.town;role.setupTown(MAP);}
   Object.assign(P,d.P);RETURN=d.RET;snapCam();toast(`继续上次的进度 · ${dateStr(S.day)}`);return true;
@@ -8448,11 +8512,11 @@ const Hall={
     if(c.id==='luckin')m.spots.push({x:9,y:0,r:30,label:'远处的大屏',use:async()=>{await say('远处的大屏','（凌晨四点，大屏上的数字还在跳。整座城都睡了，只有它醒着。）');}});
     m.drawBG=c.id==='luckin'?rooftopBG:panelBG('#120C08');if(c.id==='luckin'){m.topPad=70;m.camK=.62;}
   },
-  async pick(c,p){
+  async pick(c,p){PICK=p.k;
     const sv=c.save(),cont=sv&&sv.mode===p.k;
     const i=await card(`<span class="eyebrow">${c.year} · ${c.name}${c.tag}</span><h2>${p.name}</h2><p>${p.d}</p>${p.sub?`<p class="muted">${p.sub}</p>`:''}${cont?'<p class="muted">你上次在这个身份里还没玩完。</p>':''}`,
       [...(cont?[{label:'继续上次',primary:1}]:[]),{label:cont?'从头开始':'就是他了',primary:!cont},{label:'再想想'}]);
-    if(cont&&i===0){enterCase(c,()=>{if(!c.load())toast('存档读不出来，从头开始吧');});return;}
+    if(cont&&i===0){enterCase(c,()=>{let ok=false;try{ok=c.load();}catch(e){console.error(e);}if(!ok){goHall(c.id);toast('存档读不出来，从头开始吧');}});return;}
     if(i===(cont?1:0))enterCase(c,p.go);
   },
   tick(dt){ // 人物头顶轮流冒泡泡
@@ -8471,10 +8535,10 @@ function rooftopBG(cx,cy){
   const p=(20+Math.sin(t*.7)*6+Math.sin(t*2.3)*1.5).toFixed(2);text('LK $'+p,bx+30,by+10,{size:7,col:Math.sin(t*.7)>0?'#E58A80':'#6FBF8A',font:'mono',shadow:false});text('凌晨 4:00',bx+30,by+20,{size:5,col:'#9DA597',shadow:false});
 }
 function enterCase(c,fn){
-  fadeTo(async()=>{setEdition(c.id);MAP=null;G.mode=null;G.role=null;G.town=null;listeners.length=0;}).then(()=>{G.lock=0;fn();});
+  fadeTo(async()=>{setEdition(c.id);MAP=null;G.mode=null;G.role=null;G.town=null;}).then(()=>{resetFlow();fn();});
 }
 function goHall(at){
-  if(MV_ON){try{MVM.stop();}catch(e){}}
+  resetFlow();if(MV_ON){try{MVM.stop();}catch(e){}}
   G.mode=null;G.role=null;MAP=null;G.overlay=null;IRIS=null;listeners.length=0;G.lock=0;
   $('dlg').hidden=true;$('over').hidden=true;$('title').hidden=true;$('mv').hidden=true;MV_ON=false;
   setEdition('hall');Hall.start(at);
@@ -8543,27 +8607,27 @@ buildAllSprites();buildExtraSprites();
 refreshDict();
 function enterGame(role){
   $('title').hidden=true;$('hud').hidden=false;$('touch').hidden=!coarse;
-  $('dlg').hidden=true;$('over').hidden=true;listeners.length=0;G.lock=0;G.overlay=null;IRIS=null;
+  resetFlow();
   role.start();
 }
 const _ts=Tutor.start.bind(Tutor),_ws=Whale.start.bind(Whale),_fs=Wolf.start.bind(Wolf),_rs=Reborn.start.bind(Reborn);
 function resetWorld(){G.noSnow=false;BUILDINGS.find(b=>b.id==='deer').sign='小鹿茶';BUILDINGS.find(b=>b.id==='rival').sign='老街咖啡';Fall.res=null;}
-Whale.start=()=>{$('title').hidden=true;$('hud').hidden=false;$('side').hidden=false;$('touch').hidden=!coarse;listeners.length=0;G.lock=0;G.overlay=null;IRIS=null;$('dlg').hidden=true;resetWorld();_ws();};
-Wolf.start=()=>{$('title').hidden=true;$('hud').hidden=false;$('side').hidden=false;$('touch').hidden=!coarse;listeners.length=0;G.lock=0;G.overlay=null;IRIS=null;$('dlg').hidden=true;resetWorld();_fs();};
-Reborn.start=(from)=>{$('title').hidden=true;$('hud').hidden=false;$('side').hidden=false;$('touch').hidden=!coarse;listeners.length=0;G.lock=0;G.overlay=null;IRIS=null;$('dlg').hidden=true;$('over').hidden=true;_rs(from||'title');};
+Whale.start=()=>{$('title').hidden=true;$('hud').hidden=false;$('side').hidden=false;$('touch').hidden=!coarse;resetFlow();$('dlg').hidden=true;resetWorld();_ws();};
+Wolf.start=()=>{$('title').hidden=true;$('hud').hidden=false;$('side').hidden=false;$('touch').hidden=!coarse;resetFlow();$('dlg').hidden=true;resetWorld();_fs();};
+Reborn.start=(from)=>{$('title').hidden=true;$('hud').hidden=false;$('side').hidden=false;$('touch').hidden=!coarse;resetFlow();$('dlg').hidden=true;$('over').hidden=true;_rs(from||'title');};
 $('rWhale').addEventListener('click',()=>Whale.start());
 $('rWolf').addEventListener('click',()=>Wolf.start());
 $('rReborn').addEventListener('click',()=>Reborn.start('title'));
-Tutor.start=()=>{$('title').hidden=true;$('hud').hidden=false;$('side').hidden=false;$('touch').hidden=!coarse;listeners.length=0;G.lock=0;G.overlay=null;IRIS=null;$('dlg').hidden=true;$('over').hidden=true;resetWorld();_ts();};
+Tutor.start=()=>{$('title').hidden=true;$('hud').hidden=false;$('side').hidden=false;$('touch').hidden=!coarse;resetFlow();$('dlg').hidden=true;$('over').hidden=true;resetWorld();_ts();};
 $('rTut').addEventListener('click',()=>Tutor.start());
-const _rt=Retail.start.bind(Retail);Retail.start=()=>{$('title').hidden=true;$('hud').hidden=false;$('side').hidden=false;$('touch').hidden=!coarse;listeners.length=0;G.lock=0;G.overlay=null;IRIS=null;$('dlg').hidden=true;$('over').hidden=true;resetWorld();_rt();};
+const _rt=Retail.start.bind(Retail);Retail.start=()=>{$('title').hidden=true;$('hud').hidden=false;$('side').hidden=false;$('touch').hidden=!coarse;resetFlow();$('dlg').hidden=true;$('over').hidden=true;resetWorld();_rt();};
 $('rRetail').addEventListener('click',()=>Retail.start());window.__RT=Retail;window.__feet=(x,y)=>feetSolid(x,y);window.__unstick=()=>unstick();window.__lockN=()=>G.lock;
 if(!store.get('lk2_tut'))$('rTut').classList.add('hot');
 $('rCont').addEventListener('click',()=>{if(!loadGame())toast('存档读不出来，从头开始吧');});
 refreshContinue();
 $('rEnter').addEventListener('click',()=>goHall());
 document.querySelectorAll('.mi').forEach(b=>['mouseenter','focus'].forEach(ev=>b.addEventListener(ev,()=>{$('tdesc').textContent=b.dataset.d;})));
-$('bHome').addEventListener('click',()=>{G.mode=null;G.role=null;MAP=null;G.overlay=null;IRIS=null;listeners.length=0;G.lock=0;$('dlg').hidden=true;$('over').hidden=true;$('hud').hidden=true;$('side').hidden=true;$('touch').hidden=true;goHall();});
+$('bHome').addEventListener('click',()=>{G.mode=null;G.role=null;MAP=null;resetFlow();$('dlg').hidden=true;$('over').hidden=true;$('hud').hidden=true;$('side').hidden=true;$('touch').hidden=true;goHall();});
 $('bDict').addEventListener('click',()=>{refreshDict();const d=$('dict');d.hidden=!d.hidden;if(!d.hidden)d.scrollIntoView({behavior:'smooth'});});
 $('bMap').addEventListener('click',()=>{if(!G.lock)openMap();});
 $('bTask').addEventListener('click',()=>toggleTasks());$('hud').addEventListener('click',e=>{if(e.target.closest('.goal'))toggleTasks();});
