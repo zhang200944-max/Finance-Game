@@ -1,0 +1,12 @@
+{
+  "name": "finance-game-playtest",
+  "private": true,
+  "description": "《一杯咖啡的账》自动试玩",
+  "scripts": {
+    "test": "node run.js",
+    "endings": "node run.js --endings"
+  },
+  "dependencies": {
+    "playwright-core": "1.63.0"
+  }
+}

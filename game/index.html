@@ -3430,9 +3430,10 @@ const Fall={
       G.role=Fall;
       const st=doorPos(o.who==='whale'?'ex':'den').stand;
       await fadeTo(async()=>{MAP=G.town;P.x=st.x;P.y=st.y;P.dir='down';Fall.setupTown(MAP);snapCam();});
-      await card(`<span class="eyebrow">${o.who==='whale'?'暴雷之日':'鹿倒下的那天'}</span><h2>整座城都在谈同一件事</h2><p>${o.who==='whale'?'你从交易所走出来，手机响个不停。门店门口排起了长队，记者堵在总部门口，董事们在会议室里等你。':'你走出小屋，'+(seasonOf(G.state.day)==='winter'?'雪还在下':'春天的风还有点凉')+'。卖报的在喊号外，门店门口排起了长队。老灰在小屋里等你复盘。'}</p>${learnHTML(['熔断'])}<p class="muted">这一天没有回合限制。在城里走走，看看大家怎么样了；准备好了就去${o.who==='whale'?'【瑞幸总部】':'【灰狼调查】'}。</p>`);
+      await card(`<span class="eyebrow">${o.who==='whale'?'暴雷之日':'鹿倒下的那天'}</span><h2>整座城都在谈同一件事</h2><p>${o.who==='whale'?'你从交易所走出来，手机响个不停。跌得太猛，交易所反复暂停交易，这叫熔断。':'你走出小屋，'+(seasonOf(G.state.day)==='winter'?'雪还在下':'春天的风还有点凉')+'。卖报的在喊号外，门店门口排起了长队。老灰在小屋里等你复盘。'}</p>${Fall.terms(['熔断'])}<p class="muted">${o.who==='whale'?'这一天没有回合限制。可以在城里走走，准备好了就去【瑞幸总部】。':'这一天没有回合限制。在城里走走，看看大家怎么样了；准备好了就去【灰狼调查】。'}</p>`);
     });
   },
+  terms(list){const h=learnHTML(list);return Fall.o.who==='whale'?'':h;}, // 鹿的剧情里不弹名词卡
   price(){return Fall.o?Fall.o.to:10;},
   chapterName(){return '暴雷之日';},
   turnInfo(){return{deadline:G.state.day+1,left:1};},
@@ -3440,10 +3441,10 @@ const Fall={
   tasks(){
     const d=Fall.done,w=Fall.o.who==='whale',S=G.state,L=[];
     L.push(w?{text:'董事会在等你',where:'hq',req:true,done:false}:{text:'回小屋，和老灰复盘',where:'den',req:true,done:false});
-    L.push({text:'门店门口为什么排长队？',where:'s1',done:!!d.rush});
+    L.push({text:'门店门口为什么排长队？',where:w&&S.zhou!=='fired'?'s2':'s1',done:!!d.rush});
     L.push({text:'王阿姨在公园里',where:'park',done:!!d.aunt});
     L.push({text:'林记者想采访你',where:'news',done:!!d.news});
-    L.push({text:'交易所里的人',where:'ex',done:!!d.ex});
+    if(!w)L.push({text:'交易所里的人',where:'ex',done:!!d.ex});
     if(w&&S.pledge)L.push({text:'银行打来电话',where:'bank',done:!!d.bank});
     if(w&&S.zhou!=='fired')L.push({text:'2 号店的小周',where:'s2',done:!!d.zhou});
     if(!w)L.push({text:'狐狸掌柜：你的空头',where:'broker',done:!!d.fox});
@@ -3505,13 +3506,13 @@ const Fall={
   // —— 地点 ——
   async rush(line){
     await say('排队的人',line,'c1');
-    if(!Fall.done.rush){Fall.done.rush=true;gotEgg('rush');await card(`<h2>最后一杯</h2><p>消息一出，城里所有手里有券的人都涌进了门店：趁公司还没倒，赶紧把券换成咖啡。这一天，门店的单子比哪天都多，却没有一杯是真心想喝的。</p>${learnHTML(['挤兑'])}<div class="fact">2020 年 4 月 2 日后，全国很多瑞幸门店排起长队，消费者集中下单用掉手里的优惠券，被称为“挤兑式喝咖啡”。</div>`);}
+    if(!Fall.done.rush){Fall.done.rush=true;gotEgg('rush');await card(`<h2>最后一杯</h2><p>${Fall.o.who==='whale'?'手里有券的人都涌进了门店：趁公司还没倒，赶紧换成咖啡。':'消息一出，城里所有手里有券的人都涌进了门店：趁公司还没倒，赶紧把券换成咖啡。这一天，门店的单子比哪天都多，却没有一杯是真心想喝的。'}</p>${Fall.terms(['挤兑'])}<div class="fact">${Fall.o.who==='whale'?'2020 年 4 月 2 日后，全国很多瑞幸门店排起长队，被称为“挤兑式喝咖啡”。':'2020 年 4 月 2 日后，全国很多瑞幸门店排起长队，消费者集中下单用掉手里的优惠券，被称为“挤兑式喝咖啡”。'}</div>`);}
   },
   async auntie(){
     const w=Fall.o.who==='whale';
     const c=await choose('王阿姨',w?'你们……真的造假了？我那些股票，现在还值多少？':'你们一月份就知道了，对吧？为什么不早点让我们知道？',w?['对不起，是公司对不起大家','是个别员工干的','（低头走开）']:['我们一月就发了报告，只是很多人不信','对不起','（沉默）'],'auntie');
     await say('王阿姨',w?(c===0?'……一句对不起，我的养老钱也回不来了。可你至少说了。':c===1?'个别员工？那个别员工的老板是谁？':'（她看着你的背影，没有再说话。）'):(c===0?'……是啊，那时候我还觉得你们是坏人，专门唱空别人。':c===1?'不怪你。可我们这些人，永远是最后一个知道的。':'（她叹了口气，把报纸折起来。）'),'auntie');
-    if(!Fall.done.aunt){Fall.done.aunt=true;await card(`<h2>散户</h2><p>王阿姨在 30 多美元的时候买进，今天收盘只剩 $${$2(Fall.o.to)}。${w?'公司在高位增发、大股东质押借钱的时候，她什么都不知道。':'做空报告一月就发了，她看到了，可是公司说报告是假的，她选择了相信公司。'}</p>${learnHTML(['信息不对称'])}`);}
+    if(!Fall.done.aunt){Fall.done.aunt=true;await card(`<h2>散户</h2><p>王阿姨在 30 多美元的时候买进，今天收盘只剩 $${$2(Fall.o.to)}。${w?'公司在高位增发、大股东质押借钱的时候，她什么都不知道。':'做空报告一月就发了，她看到了，可是公司说报告是假的，她选择了相信公司。'}</p>${Fall.terms(['信息不对称'])}`);}
   },
   async news(){
     const w=Fall.o.who==='whale';
@@ -3527,7 +3528,7 @@ const Fall={
     const S=G.state;
     await say('投行经理','你质押给银行的股票跌破警戒线了。补保证金，或者我们直接卖掉。','banker:angry');
     await choose('投行经理','你要补多少钱？',['……我补不上','能不能再宽限几天？'],'banker');
-    await card(`<h2>强制平仓</h2><p>银行没有等。你质押的股票被一批一批卖进市场，砸在本来就在跌的股价上。</p>${learnHTML(['强制平仓'])}<div class="fact">2020 年 4 月，瑞幸大股东质押的股票因股价暴跌被债权人强制处置。</div>`);
+    await card(`<h2>强制平仓</h2><p>银行没有等。你质押的股票被一批一批卖进市场，砸在本来就在跌的股价上。</p>${Fall.terms(['强制平仓'])}<div class="fact">2020 年 4 月，瑞幸大股东质押的股票因股价暴跌被债权人强制处置。</div>`);
     Fall.done.bank=true;
   },
   async zhou(){
@@ -3544,9 +3545,9 @@ const Fall={
     if(Fall.ended)return;
     const S=G.state;
     const c=await choose('紧急董事会','董事们一个个都看着你：“今天就要拿出态度。公告发出去了，接下来怎么说？”',[
-      {label:'发致歉声明，成立特别委员会彻查',sub:'历史上的瑞幸在 4 月 5 日发了致歉声明'},
-      {label:'对外说：都是首席运营官一个人干的',sub:'甩锅'},
-      {label:'我引咎辞职',sub:'离开这家公司'},
+      {label:'发致歉声明，成立特别委员会彻查'},
+      {label:'对外说：都是首席运营官一个人干的'},
+      {label:'我引咎辞职'},
       {label:'什么也不说，等风头过去'}],'banker');
     S.fallChoice=c;
     await say('独立董事',['……好。至少还有人愿意面对。','可以这么说。但监管不会只听你一句话。','你走了，公司还得活下去。','风头不会过去的。这次不会。'][c],'hedge');
@@ -3567,13 +3568,13 @@ const Fall={
     const w=Fall.o.who==='whale',S=G.state;
     const k=Fall.o.kind||'crash';
     if(k!=='crash'){
-      await card(`<span class="eyebrow">之后</span><h2>${{admit:'先说出来的代价',auditquit:'没有人肯签字',whistle:'一篇报道之后'}[k]}</h2><p>${{admit:'公司发布公告，成立特别委员会彻查。股票很快停牌，交易所要求解释，官司和罚款接踵而来。只是因为是你先说出来的，市场对这家公司还留着一点点信任。',auditquit:'审计师辞任后，没有一家像样的会计所愿意接手。年报发不出来，交易所先停牌，后启动退市程序。',whistle:'晨报的报道引来了交易所问询和监管调查。审计师重新核对了每一笔大额收入，几个月后公司承认数字有假，停牌、退市。'}[k]}</p>${learnHTML(['粉单市场'])}<div class="fact">真实的瑞幸是在审计师不肯签字之后，于 2020 年 4 月 2 日自己公告的；6 月 29 日退市，转到粉单市场。</div><p class="muted">${['你发的致歉声明登上了头版。','“一个人干的”这句话，没有多少人信。','你在辞职信上签了字。','你一直没说话。'][S.fallChoice||0]}</p>`);
+      await card(`<span class="eyebrow">之后</span><h2>${{admit:'先说出来的代价',auditquit:'没有人肯签字',whistle:'一篇报道之后'}[k]}</h2><p>${{admit:'停牌、官司和罚款接踵而来。只因为是你先说出来的，市场对这家公司还留着一点点信任。',auditquit:'没有一家像样的会计所愿意接手。年报发不出来，交易所先停牌，再让你退市。',whistle:'报道引来了监管调查。几个月后公司承认数字有假，停牌、退市。'}[k]}</p>${Fall.terms(['粉单市场'])}<div class="fact">真实的瑞幸是在审计师不肯签字之后，于 2020 年 4 月 2 日自己公告的；6 月 29 日退市，转到粉单市场。</div><p class="muted">${['你发的致歉声明登上了头版。','“一个人干的”这句话，没有多少人信。','你在辞职信上签了字。','你一直没说话。'][S.fallChoice||0]}</p>`);
       G.role=Fall.prev;const r0=Fall.res;Fall.res=null;r0&&r0();return;
     }
     const rel=G.state.day!==dayOf(2020,4,2);
     await card(`<span class="eyebrow">之后的三个月</span><h2>停牌、退市、换帅</h2>
-      ${rel?`<div class="tl"><div><b>几天后</b>公司发布致歉声明。</div><div><b>随后</b>停牌。</div><div><b>一个多月后</b>首席执行官钱治亚、首席运营官刘剑被免职。</div><div><b>几个月后</b>从纳斯达克退市，股票转到粉单市场交易；主要股东把董事长陆正耀等人移出董事会。</div><div><b>之后</b>国内罚款 6100 万元；美国证监会罚款 1.8 亿美元；美国股东集体诉讼和解约 1.875 亿美元。</div></div><p class="muted">真实的历史里，暴雷在 2020 年 4 月 2 日，退市在 6 月 29 日。</p>`:`<div class="tl"><div><b>4 月 5 日</b>公司发布致歉声明。</div><div><b>4 月 7 日</b>停牌。</div><div><b>5 月 12 日</b>首席执行官钱治亚、首席运营官刘剑被免职。</div><div><b>6 月 29 日</b>从纳斯达克退市，股票转到粉单市场交易。</div><div><b>7 月</b>主要股东联手，把董事长陆正耀等人移出董事会。</div><div><b>9 月</b>国内监管部门罚款 6100 万元。之后美国证监会罚款 1.8 亿美元，美国股东集体诉讼和解约 1.875 亿美元。</div></div>`}
-      ${learnHTML(['粉单市场'])}<p class="muted">${w?['你发的致歉声明登上了头版。','“一个人干的”这句话，没有多少人信。','你在辞职信上签了字。','你一直没说话。'][S.fallChoice||0]:'老灰把你们的报告打印出来，钉在了小屋的墙上。'}</p>`);
+      ${rel?`<div class="tl"><div><b>几天后</b>公司发布致歉声明。</div><div><b>随后</b>停牌。</div><div><b>一个多月后</b>首席执行官钱治亚、首席运营官刘剑被免职。</div><div><b>几个月后</b>从纳斯达克退市，股票转到粉单市场交易；主要股东把董事长陆正耀等人移出董事会。</div><div><b>之后</b>国内罚款 6100 万元；美国证监会罚款 1.8 亿美元；美国股东集体诉讼和解约 1.875 亿美元。</div></div><p class="muted">真实的历史里，暴雷在 2020 年 4 月 2 日，退市在 6 月 29 日。</p>`:w?`<div class="tl"><div><b>4 月 5 日</b>公司致歉，两天后停牌。</div><div><b>5 月 12 日</b>首席执行官钱治亚、首席运营官刘剑被免职。</div><div><b>6 月 29 日</b>从纳斯达克退市。</div><div><b>7 月</b>董事长陆正耀等人被移出董事会。</div><div><b>之后</b>国内罚款 6100 万元，美国证监会罚款 1.8 亿美元，美国股东集体诉讼和解约 1.875 亿美元。</div></div>`:`<div class="tl"><div><b>4 月 5 日</b>公司发布致歉声明。</div><div><b>4 月 7 日</b>停牌。</div><div><b>5 月 12 日</b>首席执行官钱治亚、首席运营官刘剑被免职。</div><div><b>6 月 29 日</b>从纳斯达克退市，股票转到粉单市场交易。</div><div><b>7 月</b>主要股东联手，把董事长陆正耀等人移出董事会。</div><div><b>9 月</b>国内监管部门罚款 6100 万元。之后美国证监会罚款 1.8 亿美元，美国股东集体诉讼和解约 1.875 亿美元。</div></div>`}
+      ${Fall.terms(['粉单市场'])}<p class="muted">${w?['你发的致歉声明登上了头版。','“一个人干的”这句话，没有多少人信。','你在辞职信上签了字。','你一直没说话。'][S.fallChoice||0]:'老灰把你们的报告打印出来，钉在了小屋的墙上。'}</p>`);
     S.day=Math.max(S.day,dayOf(2020,6,29));
     G.role=Fall.prev;
     const r=Fall.res;Fall.res=null;r&&r();
@@ -4656,16 +4657,19 @@ async function endCard(kind,html,btns){
   }
 }
 // ================= 鹿：瑞幸管理层 =================
+// 剧情里不弹名词卡：只把学到的词记进“名词”，意思用一句大白话写在正文里
+const tagTerms=list=>{learnHTML(list);return '';};
 const QTHEME=[
   {name:'抢地盘',text:'华尔街只看一件事：营收涨得快不快。去门店开新店、发券，去会会老街咖啡。'},
-  {name:'讲故事',text:'光会花钱不够了。分析师开始问：你们什么时候赚钱？这季度门店不再猛开，要想新的办法：新品、小鹿茶，还有一种“新算法”。'},
-  {name:'年终冲刺',text:'这是年报前的最后一个季度，预期最高、缺口最大。年货节、上头条、找钱，全看这一季。'},
+  {name:'讲故事',text:'光会花钱不够了，分析师开始问：什么时候赚钱？这一季别再猛开店，试试新品、小鹿茶，还有一种“新算法”。'},
+  {name:'年终冲刺',text:'年报前的最后一季，预期最高，缺口最大。年货节、上头条、找钱，全看这一季。'},
 ];
 const QW=[
   {label:'2019 年第二季度',short:'Q2',end:55,real:7.4},
   {label:'2019 年第三季度',short:'Q3',end:132,real:8.4},
   {label:'2019 年第四季度（业绩指引）',short:'Q4',end:199,real:9.0},
 ];
+const QTURNS=[2,1,2]; // 每个季度几个回合
 const Whale={
   start(){
     G.mode='whale';G.role=Whale;P.spr='ceo';
@@ -4677,7 +4681,7 @@ const Whale={
     this.intro();
   },
   async intro(){
-    await card(`<span class="eyebrow">鹿 · 管理层</span><h2>2019 年 5 月 17 日</h2><p>你是瑞幸咖啡的高管。你们只用了 18 个月，就从一家店开到两千多家：只能用手机点单，按数据挑选址，用补贴一栋写字楼一栋写字楼地抢客人。今天，公司在纳斯达克上市，发行价 17 美元。交易所大屏上，一只小鹿刚刚跳了进来。</p>${learnHTML(['上市','股价','市值'])}<p class="muted">走到敲钟台前按 ${coarse?'“调查”':'E'}，把钟敲响。</p>`);
+    await card(`<span class="eyebrow">鹿 · 管理层</span><h2>2019 年 5 月 17 日</h2><p>你是瑞幸咖啡的高管。18 个月，你们靠发券抢客人，从一家店开到两千多家。今天公司在纳斯达克上市，谁都可以买它的股票，发行价 17 美元。</p>${tagTerms(['上市','股价','市值'])}<p class="muted">走到敲钟台前按 ${coarse?'“调查”':'E'}，把钟敲响。</p>`);
   },
   price(){return G.state.price;},
   realQ(){const S=G.state;return QW[Math.min(S.q,2)].real+S.qBoost+S.perm;},
@@ -4701,9 +4705,9 @@ const Whale={
       if(S.q===1){L.push({text:'2 号店想试卖新品',where:'s2',done:!!S.shopsSeen['s2'+S.q]});
         if(!S.deer)L.push({text:'城南的小鹿茶想独立出去',where:'deer'});}
       if(S.q===2){L.push({text:'1 号店要办年货节',where:'s1',done:!!S.shopsSeen['s1'+S.q]});}
-      if(S.zhou==='notice'||S.zhou==='sus'||(S.zhou==='ok'&&S.fake.jump>0))L.push({text:'店员小周好像有话想说',where:'s2'});
-      if(S.q===2)L.push({text:'年底了，要不要买几篇正面报道',where:'news'});
-      if(this.runway()<=3||S.q===2)L.push({text:this.runway()<=2?`钱快烧光了（还能撑 ${this.runway()} 回合）！去融资`:'融资：增发、贷款或质押（股价越高融得越多）',where:'bank',req:this.runway()<=1&&S.lastRaise!==S.q,done:S.lastRaise===S.q});
+      if(S.zhou==='notice'||(S.zhou==='ok'&&S.fake.jump>0))L.push({text:'店员小周好像有话想说',where:'s2'});
+      if(S.q===2)L.push({text:'年底了，要不要买几篇正面报道',where:'news',done:S.pr>0||!!S.flags.newsQ4});
+      if(this.runway()<=3||S.q===2)L.push({text:this.runway()<=2?`钱快烧光了（还能撑 ${this.runway()} 回合）！去融资`:'去融资（股价越高融得越多）',where:'bank',req:this.runway()<=1&&S.lastRaise!==S.q,done:S.lastRaise===S.q||S.flags.bankNo===S.q&&this.runway()>2});
     }
     if(S.ch==='jan'){
       L.push({text:'投行经理约你谈融资',where:'bank',req:true,done:!!S.flags.bankDone});
@@ -4713,10 +4717,7 @@ const Whale={
     }
     if(S.ch==='storm'){
       L.push({text:'审计师要见你',where:'audit',req:true,done:!!S.flags.auditDone});
-      L.push({text:'财务老钱很紧张',where:'hq'});
       const used=Object.keys(S.cnt||{}).length;if(used<4)L.push({text:used?'还能再反击：回购、核查、起诉、找大 V':'反击做空报告：回购、核查、起诉、找大 V',where:'hq'});
-      if(S.fake.voucher>0&&!S.cover)L.push({text:'仓库里那座券山还在',where:'ware'});
-      L.push({text:'记者们想知道你的说法',where:'news'});
       L.push({text:'撑到 3 月底（结束回合）',req:true,done:false});
     }
     return L;
@@ -4730,33 +4731,35 @@ const Whale={
       <span><span class="lab">破绽</span><b>${this.risk()}</b></span>
       <span class="goal">${this.goalText()}</span>`;
   },
-  turnReport(from){
-    const S=G.state;
-    let cf='';
-    if(S.ch!=='done'&&S.ch!=='ipo'){const inc=this.realQ()/3,mat=inc*0.6,rent=this.rent(),intr=S.loan*0.05,net=inc-mat-rent-intr;S.cash+=net;
-      cf=`<p>现金 <b class="${net>=0?'up':'down'}">${net>=0?'+':''}${net.toFixed(1)} 亿 → ${S.cash.toFixed(1)} 亿</b><span class="muted">（卖咖啡 +${inc.toFixed(1)}，原料 −${mat.toFixed(1)}，${S.stores} 家店房租工资 −${rent.toFixed(1)}${S.loan?`，利息 −${intr.toFixed(1)}`:''}）</span></p>${learnHTML(['现金流'])}`;}
-    if(S.ch==='q')return cf+`<p>营收 <b>${this.realQ().toFixed(1)}</b> / 预期 <b>${S.expect.toFixed(1)}</b> 亿${S.fakeQ?`（财报上还会多写 ${S.fakeQ.toFixed(1)}）`:''} · 还剩 <b>${S.turnsLeft}</b> 个回合发财报</p>`;
-    if(S.ch==='jan')return cf+`<p>离 1 月底还剩 ${S.turnsLeft} 个回合。</p>`;
-    if(S.ch==='storm')return cf+`<p>离 3 月底还剩 ${S.turnsLeft} 个回合。审计还在继续。</p>`;
-    return '';
+  // 回合末结一次账：卖咖啡的钱减掉原料、房租工资和利息
+  // 第三季度只有一个回合，但时间一样长，所以按两倍算（double）
+  settle(double){
+    const S=G.state,k=double?2:1,inc=this.realQ()/3*k,mat=inc*0.6,rent=this.rent()*k,intr=S.loan*0.05,net=inc-mat-rent-intr;
+    S.cash+=net;return{inc,mat,rent,intr,net};
+  },
+  turnReport(){return '';},
+  // 回合卡只说股价和现金；刚换季或换章时已经有别的卡了，就只弹一行小字
+  async turnCard(from){
+    const S=G.state;if(S.ch==='done'||S.ch==='ipo')return;
+    const m=this.settle(S.flags.skipCard&&S.ch==='q'&&S.q===2),sg=(m.net>=0?'+':'−')+Math.abs(m.net).toFixed(1);tagTerms(['现金流']);
+    if(S.flags.skipCard){S.flags.skipCard=false;toast(`这段时间现金 ${sg} 亿，还有 ${S.cash.toFixed(1)} 亿`);return;}
+    const old=S.hist.filter(x=>x[0]<=from),p0=old.length?old[old.length-1][1]:S.price,first=!S.flags.cashTold;S.flags.cashTold=true;
+    await card(`<span class="eyebrow">新的回合</span><h2>${dateStr(S.day)}</h2><div class="grid2"><div class="kv"><span>股价</span><b class="${S.price>=p0?'up':'down'}">$${$2(p0)} → <span style="font:inherit;color:inherit" data-cnt data-from="${p0}" data-to="${S.price}" data-pre="$">$${$2(S.price)}</span></b></div><div class="kv"><span>现金</span><b class="${m.net>=0?'up':'down'}">${sg} 亿 → ${S.cash.toFixed(1)} 亿</b></div></div>${first?`<p class="muted">卖咖啡 +${m.inc.toFixed(1)}，原料 −${m.mat.toFixed(1)}，${S.stores} 家店的房租工资 −${m.rent.toFixed(1)}${S.loan?`，利息 −${m.intr.toFixed(1)}`:''}。</p>`:''}`);
   },
   async weekly(){
     const S=G.state;if(S.ch==='done'||S.over)return;
     if(S.cash<0){await this.cashCrisis();if(S.over)return;}
     if(S.ch==='q'&&!S.flags['qe'+S.q]&&S.turnsLeft<=2){S.flags['qe'+S.q]=true;await this.qEvent(S.q);return;}
     const pool=[
-      {id:'blogger',ch:'q',title:'美食博主',spr:'student',text:'一个有几十万粉丝的美食博主想来店里拍视频。',opts:[{label:'请她免费喝，好好招待',sub:'现金 −0.3 亿 · 本季真实营收 +0.5 亿',fn:async()=>{S.cash-=0.3;S.qBoost+=0.5;await say('','视频火了，门口排起了长队。');}},{label:'不用了'}]},
-      {id:'delivery',ch:'q',title:'外卖平台',spr:'banker',text:'外卖平台要涨佣金：每单多抽 5%。',opts:[{label:'接受',sub:'现金 −1 亿'},{label:'自己组建外送队伍',sub:'现金 −2 亿 · 之后每季真实营收 +0.4 亿',fn:async()=>{S.cash-=2;S.perm+=0.4;}},{label:'少做外卖',sub:'本季真实营收 −0.4 亿',fn:async()=>{S.qBoost-=0.4;}}],pre:()=>{S.cash-=0;},first:async()=>{}},
-      {id:'crash',ch:'q',title:'系统宕机',spr:'zhou',text:S.fake.jump>0?'订单系统宕机重启。恢复后，几个顾客发现小票号码一下跳了好几十。':'订单系统宕机了一个小时，顾客在门口抱怨。',opts:S.fake.jump>0?[{label:'赶紧发券安抚',sub:'现金 −0.5 亿'},{label:'不理会',sub:'破绽会变多',fn:async()=>{S.fake.jump+=0.3;}}]:[{label:'每人送一张券道歉',sub:'现金 −0.3 亿 · 口碑变好 · 真实营收 +0.2 亿',fn:async()=>{S.cash-=0.3;S.qBoost+=0.2;}},{label:'修好就行'}]},
-      {id:'beans',ch:'q',title:'咖啡豆涨价',spr:'owner',text:'国际咖啡豆价格大涨。',opts:[{label:'照样用好豆子',sub:'现金 −1 亿'},{label:'换便宜的豆子',sub:'省钱，但顾客会少一点 · 真实营收 −0.3 亿',fn:async()=>{S.qBoost-=0.3;}}]},
-      {id:'rivalsale',ch:'q',title:'对手促销',spr:'owner',text:'老街咖啡推出“买一送一”。',opts:[{label:'跟进补贴',sub:'现金 −1 亿 · 真实营收 +0.3 亿',fn:async()=>{S.cash-=1;S.qBoost+=0.3;}},{label:'不跟',sub:'真实营收 −0.2 亿',fn:async()=>{S.qBoost-=0.2;}}]},
+      {id:'blogger',ch:'q',title:'美食博主',spr:'student',text:'一个有几十万粉丝的美食博主想来店里拍视频。',opts:[{label:'请她免费喝，好好招待',sub:'现金 −0.3 亿 · 本季营收 +0.5 亿',fn:async()=>{S.cash-=0.3;S.qBoost+=0.5;await say('','视频火了，门口排起了长队。');}},{label:'不用了'}]},
+      {id:'delivery',ch:'q',title:'外卖平台',spr:'banker',text:'外卖平台要涨佣金：每单多抽 5%。',opts:[{label:'接受',sub:'现金 −1 亿'},{label:'自己组建外送队伍',sub:'现金 −2 亿 · 之后每季营收 +0.4 亿',fn:async()=>{S.cash-=2;S.perm+=0.4;}},{label:'少做外卖',sub:'本季营收 −0.4 亿',fn:async()=>{S.qBoost-=0.4;}}],pre:()=>{S.cash-=0;},first:async()=>{}},
+      {id:'crash',ch:'q',title:'系统宕机',spr:'zhou',text:S.fake.jump>0?'订单系统宕机重启。恢复后，几个顾客发现小票号码一下跳了好几十。':'订单系统宕机了一个小时，顾客在门口抱怨。',opts:S.fake.jump>0?[{label:'赶紧发券安抚',sub:'现金 −0.5 亿'},{label:'不理会',fn:async()=>{S.fake.jump+=0.3;}}]:[{label:'每人送一张券道歉',sub:'现金 −0.3 亿 · 口碑变好 · 营收 +0.2 亿',fn:async()=>{S.cash-=0.3;S.qBoost+=0.2;}},{label:'修好就行'}]},
+      {id:'beans',ch:'q',title:'咖啡豆涨价',spr:'owner',text:'国际咖啡豆价格大涨。',opts:[{label:'照样用好豆子',sub:'现金 −1 亿'},{label:'换便宜的豆子',sub:'省钱，但顾客会少一点 · 营收 −0.3 亿',fn:async()=>{S.qBoost-=0.3;}}]},
+      {id:'rivalsale',ch:'q',title:'对手促销',spr:'owner',text:'老街咖啡推出“买一送一”。',opts:[{label:'跟进补贴',sub:'现金 −1 亿 · 营收 +0.3 亿',fn:async()=>{S.cash-=1;S.qBoost+=0.3;}},{label:'不跟',sub:'营收 −0.2 亿',fn:async()=>{S.qBoost-=0.2;}}]},
       {id:'kol',ch:'q',title:'财经大 V',spr:'analyst',text:'一个财经大 V 发文：“瑞幸这么烧钱，能撑多久？”转发上万。',opts:[{label:'公开回应，讲清楚补贴策略',sub:'股价 −2%',fn:async()=>{Whale.setPrice(S.price*.98);}},{label:'找人把话题压下去',sub:'现金 −0.5 亿',fn:async()=>{S.cash-=0.5;}},{label:'不理',sub:'股价 −5%',fn:async()=>{Whale.setPrice(S.price*.95);}}]},
       {id:'coconut',ch:'q',title:'研发部',spr:'zhou',text:'研发部送来几款新品配方，其中一杯是用椰浆做的。“要是有新鲜椰子就好了。”',opts:[{label:'先放一放'},{label:'让大家去找找椰子',sub:'也许城里哪里有？'}]},
       {id:'auntie',ch:'q',title:'一封信',spr:'auntie',text:'股民王阿姨寄来一封信：“我把养老钱都买了你们的股票。你们一定要好好干啊。”',opts:[{label:'回信：我们会对得起每一位股东'},{label:'交给秘书处理'}]},
-      {id:'poach',ch:'q',q:1,title:'被挖角',spr:'manager',text:'对手开了一家精品咖啡馆，开出双倍工资，要挖走你 2 号店最能干的店长。',opts:[{label:'给他加薪留人',sub:'现金 −0.3 亿',fn:async()=>{S.cash-=0.3;await say('店长','老板，我留下。');}},{label:'给他一些公司股票，三年后才能拿到',sub:'不花现金 · 他会更在乎股价',fn:async()=>{S.flags.esop=true;await card(`<h2>股权激励</h2>${learnHTML(['股权激励'])}<p>店长留下了。从今天起，他每天都会看一眼股价。</p>`);}},{label:'让他走',sub:'本季真实营收 −0.4 亿',fn:async()=>{S.qBoost-=0.4;await say('','新店长手忙脚乱，排队的人少了一些。');}}]},
-      {id:'staff',ch:'storm',title:'员工议论',spr:'barista',text:'茶水间里，员工们在小声议论那份做空报告。',opts:[{label:'开全员会，稳住军心'},{label:'下令：谁也不许谈论'}]},
-      {id:'call',ch:'storm',title:'股民来电',spr:'uncle',text:'客服热线被打爆了。一位老股民问：“报告说的是真的吗？”',opts:[{label:'让客服统一回答：报告是假的'},{label:'让客服说：一切以公告为准'}]},
-      {id:'party',ch:'jan',title:'年会',spr:'manager',text:'公司年会。大家都在庆祝股价新高。',opts:[{label:'上台发言：明年开到一万家店！',sub:'股价 +3%',fn:async()=>{Whale.setPrice(S.price*1.03);}},{label:'低调一点'}]},
+      {id:'poach',ch:'q',q:2,title:'被挖角',spr:'manager',text:'对手开了一家精品咖啡馆，开出双倍工资，要挖走你 2 号店最能干的店长。',opts:[{label:'给他加薪留人',sub:'现金 −0.3 亿',fn:async()=>{S.cash-=0.3;await say('店长','老板，我留下。');}},{label:'给他一些公司股票，三年后才能拿到',sub:'不花现金 · 他会更在乎股价',fn:async()=>{S.flags.esop=true;await card(`<h2>股权激励</h2>${tagTerms(['股权激励'])}<p>用股票留人，就叫股权激励。从今天起，店长每天都会看一眼股价。</p>`);}},{label:'让他走',sub:'本季营收 −0.4 亿',fn:async()=>{S.qBoost-=0.4;await say('','新店长手忙脚乱，排队的人少了一些。');}}]},
     ].filter(e=>e.ch===S.ch&&(e.q===undefined||e.q===S.q)&&!S.seenEv[e.id]);
     if(!pool.length)return;const ev=pick(pool);S.seenEv[ev.id]=true;
     if(ev.id==='delivery'){ev.opts[0].fn=async()=>{S.cash-=1;};}
@@ -4768,42 +4771,42 @@ const Whale={
   async qEvent(q){
     const S=G.state;
     if(q===0){
-      const c=await choose('季度大事 · 抢地盘',`全城最贵的写字楼“金融中心”要招一家咖啡店进驻大堂，每天上万白领经过。物业同时找了你和对手。<br>押金和装修一共要 <b>3 亿</b>。这笔钱也可以拿去在别处开 500 家小店。`,[
-        {label:'出高价拿下',sub:'现金 −3 亿 · 之后每季真实营收 +0.6 亿 · 股价 +3%（门面好看）'},
-        {label:'跟物业谈价',sub:'按准时机按键：谈得好只花 1.5 亿'},
-        {label:'不抢，把钱留着开小店',sub:'对手拿下大堂，本季真实营收 −0.2 亿'}],'banker');
+      const c=await choose('季度大事 · 抢地盘',`全城最贵的写字楼“金融中心”要招一家咖啡店进大堂，物业同时找了你和对手。要花 <b>3 亿</b>，也够在别处开 500 家小店。`,[
+        {label:'出高价拿下',sub:'现金 −3 亿 · 之后每季营收 +0.6 亿 · 股价 +3%'},
+        {label:'跟物业谈价',sub:'看准时机按键，最低 1.5 亿'},
+        {label:'不抢，把钱留着开小店',sub:'本季营收 −0.2 亿'}],'banker');
       if(c===0){if(S.cash<3){await say('物业','你们的账上好像不够啊。','banker');S.qBoost-=0.2;}else{S.cash-=3;S.perm+=0.6;this.setPrice(S.price*1.03,'拿下金融中心大堂');}}
       else if(c===1){const r=await timingBar('谈判：指针到金色正中时开口');
         if(r>.7){S.cash-=1.5;S.perm+=0.6;await say('物业','……行，1.5 亿，就这么定。','banker:happy');}
         else if(r>.35){S.cash-=2.2;S.perm+=0.6;await say('物业','2.2 亿，不能再少了。','banker');}
         else{S.qBoost-=0.2;await say('物业','不好意思，对手刚签了。','banker');}}
       else S.qBoost-=0.2;
-      await card(`<h2>同一笔钱，只能花一次</h2>${learnHTML(['机会成本'])}<p class="muted">拿下大堂，就少开几百家小店；不抢大堂，就把最好的位置让给了对手。每一个选择，都有你没选的那条路的代价。</p>`);
+      tagTerms(['机会成本']);
     }
     if(q===1){
-      const c=await choose('季度大事 · 门店赚钱了吗',`老钱拿来一张表：“老板，按老算法，门店还在亏钱。可如果把发券的钱算成‘公司的营销费’，不算在门店头上，<b>门店层面就算赚钱了</b>。好几家公司都这么算。”`,[
-        {label:'用新算法，对外宣布“门店已经赚钱”',sub:'股价 +10% · 数字没造假，但换了算法'},
-        {label:'照老算法说实话：门店还在亏',sub:'股价 −3% · 分析师会记住你的诚实'},
-        {label:'先真的让门店赚钱：少发券，一杯涨 1 块',sub:'本季真实营收 −0.4 亿 · 之后每季利润更好看'}],'cfo');
+      const c=await choose('季度大事 · 门店赚钱了吗',`老钱拿来一张表：“按老算法，门店还在亏。可要是把发券的钱算成‘公司的营销费’，不算在门店头上，<b>门店就算赚钱了</b>。”`,[
+        {label:'用新算法，对外宣布“门店已经赚钱”',sub:'股价 +10% · 没造假，但换了算法'},
+        {label:'照老算法说实话：门店还在亏',sub:'股价 −3% · 分析师会记住'},
+        {label:'真的让门店赚钱：少发券，一杯涨 1 块',sub:'本季营收 −0.4 亿 · 利润变好'}],'cfo');
       if(c===0){S.flags.metric=true;this.setPrice(S.price*1.10,'“门店已经赚钱”，股价 +10%');}
       else if(c===1){S.flags.honestMetric=true;this.setPrice(S.price*0.97);}
       else{S.qBoost-=0.4;S.flags.cutSub=true;}
-      await card(`<h2>同一个数字，换个算法</h2>${learnHTML(['口径'])}<p>${c===0?'第二天的新闻标题是“瑞幸门店首次盈利”。没有一个数字是假的，可是大部分读者并不知道，补贴被挪到了另一张表里。':c===1?'分析师在报告里写：管理层很坦率。股价跌了一点。':'门口的队短了一点。可每卖一杯，你们终于不再亏钱了。'}</p><div class="fact">2019 年 11 月，瑞幸宣布第三季度“门店层面”首次盈利，当天股价大涨。这个说法用的是不把总部营销费算进门店的口径。</div>`);
+      await card(`<h2>同一个数字，换个算法</h2>${tagTerms(['口径'])}<p>${c===0?'第二天的标题是“瑞幸门店首次盈利”。补贴还在，只是换了一张表。':c===1?'分析师在报告里写：管理层很坦率。':'门口的队短了一点，可每一杯终于不亏钱了。'}</p><div class="fact">2019 年 11 月，瑞幸宣布第三季度“门店层面”首次盈利，当天股价大涨。总部的营销费没有算进去。</div>`);
     }
     if(q===2){
       const n=S.stores,big=n>=3500;
-      const c=await choose('季度大事 · 年终发布会',`董事会想在年底开一场发布会。${big?`你们已经有 <b>${n}</b> 家店，可以说超过了星巴克在中国的门店数。`:`你们现在有 <b>${n}</b> 家店，离星巴克在中国的四千多家还差不少。`}`,[
-        {label:big?'大办发布会，喊出“明年开到一万家”':'把签了合同、还没开业的店也算进去，宣布“超过星巴克”',sub:big?'现金 −1 亿 · 股价 +6% · 市场预期也会跟着变高':'股价 +8% · 破绽变多'},
+      const c=await choose('季度大事 · 年终发布会',`董事会想开一场年终发布会。你们有 <b>${n}</b> 家店，${big?'可以说超过了星巴克中国。':'离星巴克中国的四千多家还差不少。'}`,[
+        {label:big?'大办发布会，喊出“明年开到一万家”':'把签了合同、还没开业的店也算进去，宣布“超过星巴克”',sub:big?'现金 −1 亿 · 股价 +6% · 预期也变高':'股价 +8%'},
         {label:'低调发个公告',sub:'股价 +2%'},
-        {label:'不开会，把这笔钱投给研发新品',sub:'现金 −1 亿 · 之后每季真实营收 +0.3 亿'}],'banker');
+        {label:'不开会，把这笔钱投给研发新品',sub:'现金 −1 亿 · 之后每季营收 +0.3 亿'}],'banker');
       if(c===0){if(big){S.cash-=1;this.setPrice(S.price*1.06,'“明年一万家”');S.expect*=1.08;S.flags.tenK=true;}else{this.setPrice(S.price*1.08,'“超过星巴克”');S.fake.ads+=0.5;S.flags.countPending=true;}}
       else if(c===1)this.setPrice(S.price*1.02);
-      else{S.cash-=1;S.perm+=0.3;await say('研发部','有钱了！我们想试试椰子……要是城里能找到新鲜椰子就好了。','zhou:happy');}
-      await card(`<h2>${c===0?(big?'掌声和更高的门槛':'多算的几百家'):c===1?'一页公告':'一间更忙的研发室'}</h2><p>${c===0?(big?'台下掌声雷动。可从今天起，分析师会拿“一万家”来要求你。':'记者没数，股民也没数。可总有人会去数的。'):c===1?'没人记住这条公告。股价小涨。':'发布会的钱变成了几十台新的咖啡机和一堆失败的配方。'}</p><div class="fact">2019 年底，瑞幸的门店数达到 4507 家，超过了星巴克在中国的门店数。2020 年 1 月，公司又宣布要推出无人咖啡机和自动售货机。</div>`);
+      else{S.cash-=1;S.perm+=0.3;await say('研发部','有钱了！我们想试试椰子……城里能找到新鲜椰子就好了。','zhou:happy');}
+      await card(`<h2>${c===0?(big?'掌声和更高的门槛':'多算的几百家'):c===1?'一页公告':'一间更忙的研发室'}</h2><p>${c===0?(big?'从今天起，分析师会拿“一万家”来要求你。':'记者没数，股民也没数。'):c===1?'没人记住这条公告。':'发布会的钱变成了新咖啡机和一堆失败的配方。'}</p><div class="fact">2019 年底，瑞幸有 4507 家门店，超过了星巴克中国。</div>`);
     }
   },
   rent(){return G.state.stores*0.0011;},
-  burn(){const S=G.state,inc=this.realQ()/3;return inc-inc*0.6-this.rent()-S.loan*0.05;},
+  burn(){const S=G.state,inc=this.realQ()/3,k=S.ch==='q'&&S.q===1?2:1;return (inc-inc*0.6-this.rent())*k-S.loan*0.05;},
   runway(){const b=this.burn();return b>=0?99:Math.max(0,Math.floor(G.state.cash/-b));},
   raiseAmt(k){return clamp(G.state.price*1.5*k,5,90);},
   profitQ(){const S=G.state;return this.realQ()*0.4-this.rent()*3-S.qSpend;},
@@ -4814,11 +4817,11 @@ const Whale={
       {label:`紧急增发，融 ${amt.toFixed(0)} 亿`,sub:'股价 −12%（大家看出你缺钱）'},
       {label:'关掉 600 家店，裁员',sub:'现金 +2 亿 · 之后每季营收 −0.8 亿 · 股价 −10%',disabled:S.stores<1500},
       {label:'借高利贷 8 亿',sub:'每回合利息 0.8 亿',disabled:S.loan>=30}],'cfo');
-    if(c===0){S.cash+=amt;S.raised=true;this.setPrice(S.price*0.88);learnHTML(['融资']);}
+    if(c===0){S.cash+=amt;S.raised=true;this.setPrice(S.price*0.88);tagTerms(['融资']);}
     else if(c===1){S.stores-=600;S.perm-=0.8;S.cash+=2;this.setPrice(S.price*0.9);}
     else if(c===2){S.cash+=8;S.loan+=16;}
-    if(S.cash<0){await card(`<h2>还是不够</h2><p>钱补上了一点，可账上还是负的。供应商停止供货，门店一家接一家关门。</p>${learnHTML(['现金流'])}`);await this.ending('w_broke');}
-    else await say('老钱',`暂时撑住了。现金 ${S.cash.toFixed(1)} 亿。可是照现在这样烧，${this.runway()<99?`大概还能撑 ${this.runway()} 个回合`:'总算不再亏钱了'}。`,'cfo');
+    if(S.cash<0){await card(`<h2>还是不够</h2><p>钱补上了一点，可账上还是负的。供应商停止供货，门店一家接一家关门。</p>${tagTerms(['现金流'])}`);await this.ending('w_broke');}
+    else await say('老钱',`暂时撑住了。现金 ${S.cash.toFixed(1)} 亿。${this.runway()<99?`照现在这样烧，大概还能撑 ${this.runway()} 个回合`:'总算不再亏钱了'}。`,'cfo');
   },
   rating(key){
     const S=G.state;
@@ -4849,6 +4852,7 @@ const Whale={
   setupRoom(map){
     const S=G.state;commonRoom(map);
     const id=map.id,b=map.base;
+    const tea=map.npcs.find(n=>n.name==='小鹿茶店员');if(tea)tea.alert=()=>S.ch==='q'&&S.q===1&&!S.deer;
     if(b==='ex'){
       const an=npc({name:'分析师',spr:'analyst',talk:n=>Whale.analyst(n)});placeNPC(an,11,4);an.dir='left';map.npcs.push(an);
       if(S.ch==='ipo')map.spots.push({x:7,y:3,label:'敲钟台',use:()=>Whale.bell()});
@@ -4864,14 +4868,14 @@ const Whale={
       if(isRival){const o=npc({name:'老街咖啡老板',spr:'owner',talk:n=>Whale.rival(n),alert:()=>S.ch==='q'&&!S.rivalDone});placeNPC(o,10,3);o.dir='down';map.npcs.push(o);}
       else{
         const mg=npc({name:'店长',spr:'manager',alert:()=>S.ch==='q'&&!S.shopsSeen[id+S.q],talk:n=>Whale.shop(n,id)});placeNPC(mg,7,3);map.npcs.push(mg);
-        if(id==='s2'&&S.zhou!=='fired'){const z=npc({name:'店员 · 小周',spr:'zhou',alert:()=>Whale.fakeTotal()>0&&S.zhou==='ok',talk:n=>Whale.zhouTalk(n)});placeNPC(z,10,3);z.dir='down';map.npcs.push(z);}
+        if(id==='s2'&&S.zhou!=='fired'){const z=npc({name:'店员 · 小周',spr:'zhou',alert:()=>S.zhou==='sus'&&S.ch==='jan'||S.fake.jump>0&&['ok','notice'].includes(S.zhou),talk:n=>Whale.zhouTalk(n)});placeNPC(z,10,3);z.dir='down';map.npcs.push(z);}
         else{const bz=npc({name:'店员',spr:'barista',talk:async()=>{await say('店员','欢迎光临！今天用券吗？','barista:happy');}});placeNPC(bz,10,3);bz.dir='down';map.npcs.push(bz);}
       }
       ['c1','c2','c3'].forEach((c,i)=>{const n=npc({name:'顾客',spr:c,wander:10,talk:async()=>{await say('顾客',pick(['两杯，用券！','再便宜点我天天来。','我是来蹭空调的。','听说他们要开到一万家店？']),c);}});placeNPC(n,2+i*3,5+(i%2)*2);map.npcs.push(n);});
     }
-    if(b==='bank'){const bk=npc({name:'投行经理',spr:'banker',alert:()=>S.ch==='jan'&&!S.flags.bankDone,talk:n=>Whale.bank(n)});placeNPC(bk,6,2);bk.y+=4;bk.dir='down';map.npcs.push(bk);}
+    if(b==='bank'){const bk=npc({name:'投行经理',spr:'banker',alert:()=>S.ch==='jan'&&!S.flags.bankDone||S.ch==='q'&&S.lastRaise!==S.q&&S.flags.bankNo!==S.q&&(S.q===2||Whale.runway()<=3),talk:n=>Whale.bank(n)});placeNPC(bk,6,2);bk.y+=4;bk.dir='down';map.npcs.push(bk);}
     if(b==='audit'){const au=npc({name:'审计师',spr:'auditor',alert:()=>S.ch==='storm'&&!S.flags.auditDone,talk:n=>Whale.audit(n)});placeNPC(au,6,4);au.dir='down';map.npcs.push(au);}
-    if(b==='news'){const r=npc({name:'林记者',spr:'reporter',talk:n=>Whale.news(n)});placeNPC(r,5,4);map.npcs.push(r);}
+    if(b==='news'){const r=npc({name:'林记者',spr:'reporter',alert:()=>S.ch==='q'&&S.q===2&&!S.pr&&!S.flags.newsQ4,talk:n=>Whale.news(n)});placeNPC(r,5,4);map.npcs.push(r);}
     if(b==='ware'){
       const gd=npc({name:'仓库保安',spr:'guard',talk:async()=>{await say('保安','老板您亲自来了！','guard:shock');}});placeNPC(gd,9,8);map.npcs.push(gd);
       map.spots.push({x:16,y:3,r:30,label:'券堆',use:()=>Whale.vouchers()});
@@ -4902,7 +4906,7 @@ const Whale={
     if(S.ch==='jan'&&S.day>=208&&S.zhou==='fired'&&this.fakeTotal()>0&&!S.whistle){S.whistle=true;S.events.push(()=>Whale.whistleEnd());}
     if(S.ch==='jan'&&S.day>=214&&!S.flags.storm){S.flags.storm=true;S.events.push(()=>Whale.storm());}
     if(S.ch==='storm'&&S.flags.suedDay&&S.day>=S.flags.suedDay&&!S.flags.suedEv&&S.day<272){S.flags.suedEv=true;S.events.push(()=>Whale.suedEvent());}
-    if(S.ch==='storm'&&S.flags.kolDay&&S.day>=S.flags.kolDay&&!S.flags.kolEv&&S.day<272){S.flags.kolEv=true;S.events.push(async()=>{Whale.setPrice(S.price*0.92,'护盘的大 V 被扒出来了');await card(`<h2>大 V 被扒了</h2><p>有网友翻出聊天记录：那几个替瑞幸说好话的财经大 V，都收了一笔“推广费”。转发量比他们的文章还高。</p><p>股价当天跌了 8%。</p><p class="muted">花钱买来的信任，往往在最需要它的时候最先倒掉。</p>`);});}
+    if(S.ch==='storm'&&S.flags.kolDay&&S.day>=S.flags.kolDay&&!S.flags.kolEv&&S.day<272){S.flags.kolEv=true;S.events.push(async()=>{Whale.setPrice(S.price*0.92,'护盘的大 V 被扒出来了');await card(`<h2>大 V 被扒了</h2><p>网友翻出聊天记录：替瑞幸说好话的那几个财经大 V，都收了“推广费”。股价当天跌了 8%。</p>`);});}
     if(S.ch==='storm'&&S.day>=274&&!S.flags.final){S.flags.final=true;S.events.push(()=>Whale.finale());}
   },
   // —— 敲钟 ——
@@ -4917,8 +4921,8 @@ const Whale={
     const open=17*(1+0.12+hits*0.03+perfect*0.02);
     this.setPrice(open,'开盘价 $'+$2(open));
     await say('交易所主持人',`咚——咚——咚！${perfect===3?'三下都敲在正中，满场欢呼！':''}瑞幸咖啡正式上市。开盘价 $${$2(open)}。`,null);
-    await card(`<span class="eyebrow">第一章</span><h2>增长，增长，再增长</h2><p>上市只是开始。华尔街要看到每个季度都比上个季度卖得更多。</p><p>这一章有三个季度，每个季度 2 个回合，<b>每个回合你能做 3 件事</b>。季度末要发布财报，成绩跟“市场预期”比。</p><p>三个季度各有各的事：<b>抢地盘 → 讲故事 → 年终冲刺</b>。财报在季度最后一天自动发出。点右边的<b>任务</b>就能直接过去。</p>${learnHTML(['营收','财报','市场预期'])}<p><b>注意钱：</b>开的店越多烧得越快，烧光就完了。缺钱去投行融资，<b>股价越高融得越多</b>。</p>`);
-    S.ch='q';S.day=0;S.hist.push([0,S.price]);S.turnsLeft=2;S.ap=APMAX;
+    await card(`<span class="eyebrow">第一章</span><h2>增长，增长，再增长</h2><p>三个季度：<b>抢地盘 → 讲故事 → 年终冲刺</b>。<b>每个回合能做 3 件事</b>，点右边的<b>任务</b>就能直接过去。</p><p>季度最后一天自动发财报：营收（卖了多少钱）达到“市场预期”，股价就涨。</p>${tagTerms(['营收','财报','市场预期'])}<p><b>注意钱：</b>店越多烧得越快，烧光就完了。缺钱去找投行，<b>股价越高融得越多</b>。</p>`);
+    S.ch='q';S.day=0;S.hist.push([0,S.price]);S.turnsLeft=QTURNS[0];S.ap=APMAX;
   },
   // —— 分析师 / 发布财报 ——
   async analyst(n){
@@ -4930,67 +4934,65 @@ const Whale={
     const opts=[{label:`发布${q.short}财报`,sub:`报 ${this.reportedQ().toFixed(1)} 亿 · 预期 ${S.expect.toFixed(1)} 亿${S.day<q.end?' · 提前发布':''}`},{label:'上调业绩指引（画饼）',sub:'股价马上涨，但预期也会涨',disabled:S.guided},{label:'问问市场怎么看'},{label:'先不聊'}];
     const c=await choose('分析师',`${q.label}市场预期营收 <b>${S.expect.toFixed(1)} 亿元</b>。你们这季度打算交出什么成绩？`,opts,'analyst');
     if(c===0)await this.report(false);
-    else if(c===1){S.guided=true;S.expect*=1.15;this.setPrice(S.price*1.08,'上调指引，股价 +8%');await say('分析师','好！我这就把预期调高。可别让我失望。',"analyst");await card(`<h2>上调了业绩指引</h2>${learnHTML(['业绩指引'])}<p>股价涨了，但这季度你需要交出 ${S.expect.toFixed(1)} 亿才算达标。</p>`);}
+    else if(c===1){S.guided=true;S.expect*=1.15;this.setPrice(S.price*1.08,'上调指引，股价 +8%');await say('分析师','好！我这就把预期调高。可别让我失望。',"analyst");await card(`<h2>上调了业绩指引</h2>${tagTerms(['业绩指引'])}<p>指引就是提前告诉市场“我们能卖多少”。现在你得交出 ${S.expect.toFixed(1)} 亿才算达标。</p>`);}
     else if(c===2)await say('分析师',S.price>40?'现在华尔街几乎人人看好你们。人人看好的时候，最要小心。':'大家都在等你们证明：这种烧钱开店的模式能不能跑通。','analyst');
   },
+  // 报出这个数，股价大概会怎么走
+  guessChg(rep){const x=rep/G.state.expect;return clamp((x-1)*1.2+(x>=1?0.12:-0.02),-0.18,0.45);},
   async report(forced){
     const S=G.state;const q=QW[S.q];
-    if(forced)await say('秘书',`今天是${q.label}财报日，交易所那边已经在等了。`,null);
     S.day=Math.max(S.day,q.end);
     const real=this.realQ(),rep=this.reportedQ(),ratio=rep/S.expect;
-    let chg=clamp((ratio-1)*1.2+(ratio>=1?0.12:-0.02),-0.18,0.45);
+    let chg=this.guessChg(rep);
     const profit=this.profitQ(),profRep=profit+S.fakeQ*0.5;let pnote='';
-    if(S.q===2&&S.lastProfitRep!==null){if(profRep>S.lastProfitRep){chg+=0.06;pnote='分析师：亏损在收窄，好兆头。（股价 +6%）';}else{chg-=0.06;pnote='分析师：营收是涨了，可亏得更多了。你们打算什么时候赚钱？（股价 −6%）';}}
+    if(S.q===2&&S.lastProfitRep!==null){if(profRep>S.lastProfitRep){chg+=0.06;pnote='分析师：亏得少了，好兆头。（股价 +6%）';}else{chg-=0.06;pnote='分析师：营收涨了，可亏得更多了。（股价 −6%）';}}
     if(S.q===2&&S.flags.honestMetric){chg+=0.03;pnote=(pnote?pnote+'<br>':'')+'分析师：这家管理层说话靠得住。（股价 +3%）';}
-    if(S.q===2&&S.flags.cutSub){chg+=0.03;pnote=(pnote?pnote+'<br>':'')+'分析师：少发券以后，每一杯终于不亏钱了。（股价 +3%）';}
+    if(S.q===2&&S.flags.cutSub){chg+=0.03;pnote=(pnote?pnote+'<br>':'')+'分析师：每一杯终于不亏钱了。（股价 +3%）';}
     S.lastProfitRep=profRep;
-    const before=S.price;this.setPrice(S.price*(1+chg));
-    const nextExp=rep*1.22;
+    const before=S.price,could=this.raiseAmt(1);this.setPrice(S.price*(1+chg));
+    const nextExp=rep*1.22,can=this.raiseAmt(1);
+    // 第一次报完，投行马上来电：这个数当场就换成了钱（只说一次）
+    if(S.q===0&&can.toFixed(0)!==could.toFixed(0))pnote=`投行经理来电：昨天增发能拿 ${could.toFixed(0)} 亿，今天能拿 <b>${can.toFixed(0)} 亿</b>。`;
     await card(`<span class="eyebrow">${dateStr(S.day)} · 财报发布</span><h2 class="${ratio>=1?'up':'down'}">${ratio>=1?'超出预期':'不及预期'}，股价 ${chg>=0?'+':''}${(chg*100).toFixed(0)}%</h2>
-      <div class="grid2"><div class="kv"><span>真实营收</span><b>${real.toFixed(1)} 亿</b></div><div class="kv"><span>财报上写</span><b>${rep.toFixed(1)} 亿</b></div><div class="kv"><span>市场预期</span><b>${S.expect.toFixed(1)} 亿</b></div><div class="kv"><span>股价</span><b>$${$2(before)} → $${$2(S.price)}</b></div><div class="kv"><span>真实利润</span><b class="${profit>=0?'up':'down'}">${profit>=0?'+':''}${profit.toFixed(1)} 亿</b></div>${S.fakeQ>0?`<div class="kv"><span>财报上写的利润</span><b>${profRep>=0?'+':''}${profRep.toFixed(1)} 亿</b></div>`:''}</div>
-      ${S.q===0?learnHTML(['利润']):''}${pnote?`<p>${pnote}</p>`:S.q<2?'<p class="muted">现在华尔街只看营收涨得快不快。不过总有一天，他们会问你什么时候赚钱。</p>':''}
+      <div class="grid2"><div class="kv"><span>真实营收</span><b>${real.toFixed(1)} 亿</b></div><div class="kv"><span>财报上写</span><b>${rep.toFixed(1)} 亿</b></div><div class="kv"><span>市场预期</span><b>${S.expect.toFixed(1)} 亿</b></div><div class="kv"><span>股价</span><b>$${$2(before)} → $${$2(S.price)}</b></div><div class="kv"><span>真实利润</span><b class="${profit>=0?'up':'down'}">${profit>=0?'+':''}${profit.toFixed(1)} 亿</b></div></div>
+      ${tagTerms(['利润'])}${pnote?`<p>${pnote}</p>`:''}
       ${chart(S.hist)}
-      ${S.fakeQ>0?`<p>多写的 ${S.fakeQ.toFixed(1)} 亿，要靠更多假账去圆。</p>`:'<p>每一个数字都是真的。</p>'}
-      ${S.q<2?`<p class="muted">分析师把下季度预期定在 ${nextExp.toFixed(1)} 亿。你这季度写得越高，下季度的门槛就越高。</p>`:''}`);
+      <p>${S.q===0?`分析师按你们报的 ${rep.toFixed(1)} 亿往上加，下季度预期 <b>${nextExp.toFixed(1)} 亿</b>。`:S.q===1?`年报那一季，他们要看到 <b>${nextExp.toFixed(1)} 亿</b>。`:'年报的数字，要等审计师签字。'}</p>`);
     // 小周注意到
     if(S.fakeQ>0&&S.zhou==='ok'&&S.fake.jump>0)S.zhou='notice';
-    S.q++;S.fakeQ=0;S.qBoost=0;S.qSpend=0;S.cfoDone=false;S.guided=false;S.expect=nextExp;S.turnsLeft=S.q>=3?1:2;S.ap=APMAX;S.chapterJump=true;
+    S.q++;S.fakeQ=0;S.qBoost=0;S.qSpend=0;S.cfoDone=false;S.guided=false;S.expect=nextExp;S.turnsLeft=S.q>=3?1:QTURNS[S.q];S.ap=APMAX;S.chapterJump=S.flags.skipCard=!!S.inTurnEnd;
     if(S.q>=3){S.ch='jan';S.day=Math.max(S.day,200);
-      await card(`<span class="eyebrow">第二章</span><h2>趁热打铁</h2><p>2020 年 1 月。股价 $${$2(S.price)}，${S.price>40?'是上市以来最高的时候。':'不算高，但也不差。'}投行经理打电话来，说有大生意要谈。</p><p class="muted">到 1 月底之前，你还可以在城里做点别的事。</p>`);}
-    else{S.day=Math.max(S.day,q.end);const th=QTHEME[S.q];await card(`<span class="eyebrow">${QW[S.q].label}</span><h2>${th.name}</h2><p>${th.text}</p><p class="muted">预期 ${S.expect.toFixed(1)} 亿，这一季只有 2 个回合。</p>`);}
+      await card(`<span class="eyebrow">第二章</span><h2>趁热打铁</h2><p>2020 年 1 月，股价 $${$2(S.price)}${S.price>40?'，是上市以来最高的时候':''}。投行经理打电话来，说有大生意要谈。</p>`);}
+    else{S.day=Math.max(S.day,q.end);const th=QTHEME[S.q];await card(`<span class="eyebrow">${QW[S.q].label}</span><h2>${th.name}</h2><p>${th.text}</p>`);}
   },
   // —— 财务老钱：怎么报 ——
   async cfo(n){
     const S=G.state;
     if(S.ch==='ipo'){await say('老钱','恭喜上市！敲完钟回来，我们得好好聊聊季度数字。','cfo');return;}
-    if(S.ch==='jan'){await say('老钱',this.fakeTotal()>0?'老板，账面上那些……您打算一直这样下去吗？':'账很干净，审计我不担心。','cfo');return;}
-    if(S.ch==='storm'){await say('老钱',this.fakeTotal()>0?'审计师问得很细。我……不知道还能撑多久。':'该给的材料都给了。','cfo');return;}
+    if(S.ch==='jan'){await say('老钱',this.fakeTotal()>0?'那个本子，我锁进抽屉了。':'账很干净，审计我不担心。','cfo');return;}
+    if(S.ch==='storm'){await say('老钱',this.fakeTotal()>0?'审计师今天问我，有没有别的本子。':'该给的材料都给了。','cfo');return;}
     if(S.cfoDone){await say('老钱',`这季度就按说好的报：${this.reportedQ().toFixed(1)} 亿。`,'cfo');return;}
-    const gap=S.expect-this.realQ();
-    // 先二选一：照实报，还是想办法把数字“做好看”；选了后者再看具体手法
-    const lead=[`老板，第一份季报。真实营收大概 <b>${this.realQ().toFixed(1)} 亿</b>，预期 <b>${S.expect.toFixed(1)} 亿</b>，${gap>0?`就差 ${gap.toFixed(1)} 亿`:'已经够了'}。`,
-      `上一季的数字一发，预期又涨了：<b>${S.expect.toFixed(1)} 亿</b>。我们真实只有 <b>${this.realQ().toFixed(1)} 亿</b>${gap>0?`，差 ${gap.toFixed(1)} 亿`:''}。分析师还开始问利润了。`,
-      `年报前最后一季。预期 <b>${S.expect.toFixed(1)} 亿</b>，真实 <b>${this.realQ().toFixed(1)} 亿</b>${gap>0?`，缺口 ${gap.toFixed(1)} 亿，是最大的一次`:''}。审计师明年一开年就要来。`][Math.min(S.q,2)];
-    const c0=await choose('财务 · 老钱',`${lead}财报怎么报？`,[
-      {label:'如实报',sub:'一个数字都不动'},
-      {label:'想办法把数字做好看',sub:'老钱有几种办法，听听看'}],'cfo');
-    if(c0<0)return;
-    let c=0;
-    if(c0===1){
-      const M=[{label:'让订单号跳号',sub:'每卖一杯，系统多记几单。门店一数就可能露馅'},
-        {label:'找关联公司大批买咖啡券',sub:'“自己人”买券，钱转一圈回来。查账查得到'},
-        {label:'把广告费多报一些',sub:'虚增成本去平账，让假收入看起来合理'}].slice(0,Math.min(S.q,2)+1);
-      const say1=['……有个小办法：订单号。每卖一杯，系统多记几单，谁也看不出来。','订单号能补的有限。这季度，得找“自己人”帮忙买券。','这次缺口太大，一种办法不够。三种都可以用上。'][Math.min(S.q,2)];
-      const c1=await choose('财务 · 老钱',say1,[...M,{label:'算了，还是再想想'}],'cfo');
-      if(c1===M.length||c1<0)return;c=c1+1;
-    }
-    if(c===0){S.cfoDone=true;await say('老钱','好，那就如实报。','cfo');await spend(1,'和财务对完账');return;}
-    const kind=['','jump','voucher','ads'][c];
-    const amt=await choose('财务 · 老钱','多写多少？',[{label:'少一点',sub:`+${(Math.max(1,gap*0.5)).toFixed(1)} 亿`},{label:'刚好够预期',sub:`+${Math.max(1,gap).toFixed(1)} 亿`},{label:'大大超出预期',sub:`+${(Math.max(1,gap)*1.6+1).toFixed(1)} 亿`}],'cfo');
-    const v=[Math.max(1,gap*0.5),Math.max(1,gap),Math.max(1,gap)*1.6+1][amt];
-    S.fakeQ+=v;S.fake[kind]+=v;S.cfoDone=true;
-    if(kind==='voucher')learnHTML(['关联交易']);
-    await say('老钱',pick(['……好。我去安排。','我照做。但老板，这种事一旦开头就停不下来了。','明白。我会让账看起来很“合理”。']),'cfo');
+    const gap=S.expect-this.realQ(),need=Math.max(1,gap),big=need*1.6+1,q=Math.min(S.q,2);
+    // 每季度的假账手法都不一样，一季比一季多。他先说自己的办法，“如实报”排在后面
+    const lead=[`真实营收约 <b>${this.realQ().toFixed(1)} 亿</b>，预期 <b>${S.expect.toFixed(1)} 亿</b>，${gap>0?`差 ${gap.toFixed(1)} 亿`:'已经够了'}。${gap>0?'有个小办法：每卖一杯，让系统多记几单。':'要是让系统多记几单，还能更好看。'}`,
+      `预期又涨到了 <b>${S.expect.toFixed(1)} 亿</b>。我们真实只有 <b>${this.realQ().toFixed(1)} 亿</b>。${S.fake.jump>0?'订单号能补的有限，':''}要不找“自己人”帮忙买券？`,
+      `年报前最后一季。预期 <b>${S.expect.toFixed(1)} 亿</b>，真实 <b>${this.realQ().toFixed(1)} 亿</b>${gap>0?'，缺口最大的一次':''}。审计师一开年就要来。`][q];
+    const real=this.realQ(),A=x=>{const g=Math.round(this.guessChg(real+x+1e-6)*100);return `报 ${(real+x).toFixed(1)} 亿 · 股价大概 ${g>=0?'+':'−'}${Math.abs(g)}%`;};
+    const add=x=>`${gap>0?'补上':'多写'} ${x.toFixed(1)} 亿`;
+    const M=[[{label:'订单号多跳几个，'+add(need),sub:A(need),f:{jump:need}},
+        {label:'干脆多跳一些，写得漂亮点',sub:A(big),f:{jump:big}}],
+      [{label:(S.fake.jump>0?'订单号接着跳，':'从这季起让系统多记几单，')+add(need),sub:A(need),f:{jump:need}},
+        {label:'请关联公司买咖啡券，'+add(need),sub:A(need)+' · 钱转一圈再回来',f:{voucher:need}}],
+      [{label:'关联公司再买一批券，'+add(need),sub:A(need),f:{voucher:need}},
+        {label:'跳号、买券、广告费一起上',sub:A(big),f:{jump:big/3,voucher:big/3,ads:big/3}}]][q];
+    const c=await choose('财务 · 老钱',lead+'财报怎么报？',[...M.map(m=>({label:m.label,sub:m.sub})),{label:'如实报',sub:A(0)},{label:'我再想想'}],'cfo');
+    if(c<0||c>M.length)return;
+    S.cfoDone=true;
+    if(c===M.length){await say('老钱',q===0?'好。（他把一个新本子放回了抽屉。）':S.book?'好。（他合上本子，没有写。）':'好，那就如实报。','cfo');await spend(1,'和财务对完账');return;}
+    (S.book=S.book||[]).push({t:['8 月','11 月','1 月'][q],gap:Math.max(0,gap),v:0}); // 老钱的本子
+    for(const k in M[c].f){S.fake[k]+=M[c].f[k];S.fakeQ+=M[c].f[k];S.book[S.book.length-1].v+=M[c].f[k];}
+    if(M[c].f.voucher)tagTerms(['关联交易']);
+    await say('老钱',S.book.length===1?`（他拿出一个新本子，写下：${S.book[0].v.toFixed(1)} 亿。）我先记着，下季度补回来。`:S.book.length===2?'（他翻开那个本子。）上次的还没补上，先记在一起。':'（本子翻到了第三行。这次他什么也没说。）','cfo');
     await spend(1,'做完账');
   },
   async desk(fromMenu){
@@ -5009,41 +5011,41 @@ const Whale={
     if(S.q===1&&id!=='s2'){await say('店长','总部说这季度别再猛开店了，先把每一杯的账算明白。','manager');return;}
     if(S.q===2&&id!=='s1'){await say('店长','年底了，大家都在忙 1 号店的年货节。','manager');return;}
     if(S.q===1){S.shopsSeen[id+S.q]=true;
-      const c=await choose('店长','老板，研发部送来一款新品，想先在我们店试卖一周。顾客可以扫码打分。',[
-        {label:'试卖，卖得好就全国上',sub:'现金 −1 亿 · 本季真实营收 +0.6 亿 · 之后每季 +0.3 亿'},
-        {label:'先不上新品，把券再加大一点',sub:'现金 −2 亿 · 本季真实营收 +0.8 亿 · 利润更亏'},
+      const c=await choose('店长','老板，研发部送来一款新品，想先在我们店试卖一周。',[
+        {label:'试卖，卖得好就全国上',sub:'现金 −1 亿 · 本季营收 +0.6 亿 · 之后每季 +0.3 亿'},
+        {label:'不上新品，多发点券',sub:'现金 −2 亿 · 本季营收 +0.8 亿 · 利润更亏'},
         {label:'看看就走'}],'manager');
       if(c===0){if(S.cash<1){await say('店长','账上钱不够。','manager:worry');S.shopsSeen[id+S.q]=false;return;}S.cash-=1;S.qBoost+=0.6;S.perm+=0.3;S.flags.newItem=true;await say('店长','打分出来了：8.6 分！好多人问什么时候正式上。','manager:happy');await spend(1,'试卖新品');}
       else if(c===1){if(S.cash<2){await say('店长','账上钱不够。','manager:worry');S.shopsSeen[id+S.q]=false;return;}S.cash-=2;S.qSpend+=2;S.qBoost+=0.8;await say('店长','好嘞，又是一波长队。可每一杯，我们还是亏的。','manager:worry');await spend(1,'加大补贴');}
       else S.shopsSeen[id+S.q]=false;
       return;}
     if(S.q===2){S.shopsSeen[id+S.q]=true;
-      const c=await choose('店长','年货节要到了。我们想搞一场大促：买咖啡送礼盒，门口挂灯笼。',[
-        {label:'大办',sub:'现金 −2 亿 · 本季真实营收 +1.2 亿'},
-        {label:'小办，只发点券',sub:'现金 −0.8 亿 · 本季真实营收 +0.4 亿'},
+      const c=await choose('店长','年货节要到了，我们想搞一场大促：买咖啡送礼盒。',[
+        {label:'大办',sub:'现金 −2 亿 · 本季营收 +1.2 亿'},
+        {label:'小办，只发点券',sub:'现金 −0.8 亿 · 本季营收 +0.4 亿'},
         {label:'不办'}],'manager');
       if(c===0){if(S.cash<2){await say('店长','账上钱不够大办了。','manager:worry');S.shopsSeen[id+S.q]=false;return;}S.cash-=2;S.qSpend+=2;S.qBoost+=1.2;await say('店长','灯笼挂起来了！排队排到了街角。','manager:happy');await spend(1,'年货节');}
       else if(c===1){S.cash-=0.8;S.qSpend+=0.8;S.qBoost+=0.4;await say('店长','好，就发券。','manager');await spend(1,'发券');}
-      else S.shopsSeen[id+S.q]=false;
       return;}
     S.shopsSeen[id+S.q]=true;
     const orders=[263,241,288][+id[1]-1];
-    const c=await choose('店长',`老板好！我们店一天大概卖 <b>${orders}</b> 杯${S.fake.jump>0?'。不过系统里显示的单子……比这多不少':''}。要做点什么吗？`,[
-      {label:'加大补贴，多发券',sub:'现金 −2 亿 · 本季真实营收 +1.0 亿 · 利润更亏'},
-      {label:'在附近再开一批新店',sub:'现金 −3 亿 · 多 500 家店 · 之后每季真实营收 +0.8 亿 · 每回合房租 +0.55 亿'},
+    const c=await choose('店长',`老板好！我们店一天大概卖 <b>${orders}</b> 杯${S.fake.jump>0?'，可系统里显示的……比这多不少':''}。`,[
+      {label:'加大补贴，多发券',sub:'现金 −2 亿 · 本季营收 +1.0 亿'},
+      {label:'在附近再开一批新店',sub:'现金 −3 亿 · 多 500 家店 · 每季营收 +0.8 亿，房租也更多'},
       {label:'看看就走'}],'manager');
-    if(c===0){if(S.cash<2){await say('店长','公司账上……好像没那么多钱了。','manager:worry');return;}S.cash-=2;S.qSpend+=2;S.qBoost+=1.0;learnHTML(['补贴']);await say('店长','好嘞！门口马上排起长队了。（你在亏钱换增长）','manager:happy');await spend(1,'发券');}
+    if(c===0){if(S.cash<2){await say('店长','公司账上……好像没那么多钱了。','manager:worry');return;}S.cash-=2;S.qSpend+=2;S.qBoost+=1.0;tagTerms(['补贴']);await say('店长','好嘞！门口马上排起长队了。（你在亏钱换增长）','manager:happy');await spend(1,'发券');}
     else if(c===1){if(S.cash<3){await say('店长','钱不够开店了。','manager:worry');return;}S.cash-=3;S.stores+=500;S.perm+=0.8;await say('店长','新店下周开业！','manager:happy');await spend(1,'开新店');}
   },
   async zhouTalk(n){
     const S=G.state;S.zhouTalks++;
     if(S.zhou==='calm'||S.zhou==='ally'){await say('小周',S.zhou==='ally'?'老板，谢谢你信任我。店里的事我都盯着。':'我知道了，不该问的不问。','zhou');return;}
+    if(S.zhou==='sus'&&S.ch==='q'){await say('小周','（他低头擦着机器，没有看你。）','zhou');return;} // 他会一直记着，1 月再来问
     if(S.zhou==='sus'){const c=await choose('小周','老板……总部又让我们改系统设置了。我总觉得哪里不对。',['让他别多管闲事','开除他','跟他说实话，请他保密'],'zhou');if(c===1){S.zhou='fired';await say('小周','……好。我明白了。','zhou:worry');}else if(c===2){S.zhou='calm';await say('小周','……我会保密的。但我希望你们早点停手。','zhou:worry');}else await say('小周','是。','zhou');return;}
     if(S.zhou==='notice'||(this.fakeTotal()>0&&S.fake.jump>0)){
-      const c=await choose('店员 · 小周','老板，我想问个事。最近每卖一杯，系统里的订单号就跳好几个。我数了一下午，真实只有 12 单，号码跳了 21 个。',[
-        {label:'说是系统 bug，过两天就修',sub:'他半信半疑'},{label:'让他别多管闲事',sub:'他会更起疑'},{label:'开除他',sub:'眼不见心不烦？'},{label:'说实话，请他保密',sub:'多一个知情人'}],'zhou');
+      const c=await choose('店员 · 小周','老板，我数了一下午，真实只有 12 单，订单号却跳了 21 个。这是怎么回事？',[
+        {label:'说是系统 bug，过两天就修'},{label:'让他别多管闲事'},{label:'开除他'},{label:'说实话，请他保密'}],'zhou');
       S.zhou=['sus','sus','fired','calm'][c];
-      if(c===2)await say('小周','……我收拾东西。','zhou:worry');else if(c===0)await say('小周','哦……好吧。','zhou');else if(c===3)await say('小周','……我不会说出去。可这样下去，总有一天会被别人数出来的。','zhou:worry');else await say('小周','是。','zhou');
+      if(c===2)await say('小周','……我收拾东西。','zhou:worry');else if(c===0)await say('小周','哦……好吧。','zhou');else if(c===3)await say('小周','……我不会说出去。不过我数得出来，别人也数得出来。','zhou:worry');else await say('小周','是。','zhou');
       return;
     }
     const c=await choose('店员 · 小周','老板好！最近店里生意不错，就是补贴太多，一杯咖啡我们其实在亏钱。',['夸他认真，给他升职','问他有什么建议','随便聊聊'],'zhou');
@@ -5055,22 +5057,22 @@ const Whale={
     const S=G.state;
     if(S.ch!=='q'||S.rivalDone||S.q!==0){await say('老街咖啡老板','我们这种老店，靠的是熟客。','owner');return;}
     const c=await choose('老街咖啡老板','哟，大公司的老板亲自来了。来砸场子？',[
-      {label:'在他门口开店打价格战',sub:'现金 −2 亿 · 本季真实营收 +0.7 亿'},
-      {label:'请教他怎么留住熟客',sub:'之后每季真实营收 +0.5 亿'},
+      {label:'在他门口开店打价格战',sub:'现金 −2 亿 · 本季营收 +0.7 亿'},
+      {label:'请教他怎么留住熟客',sub:'之后每季营收 +0.5 亿'},
       {label:'买一杯就走'}],'owner');
     S.rivalDone=true;
     if(c===0){if(S.cash<2){await say('老板','你们账上还有钱打仗吗？','owner:angry');S.rivalDone=false;return;}S.cash-=2;S.qSpend+=2;S.qBoost+=0.7;await say('老街咖啡老板','行，你们有钱。我们走着瞧。','owner:angry');await spend(1,'价格战');}
-    else if(c===1){S.perm+=0.5;await say('老街咖啡老板','……难得。记住顾客的名字，咖啡做好喝，比发多少券都管用。','owner:happy');await spend(1,'学到了');}
+    else if(c===1){S.perm+=0.5;await say('老街咖啡老板','……难得。坐吧。靠窗那位，来了十二年，还是不加糖。','owner:happy');await spend(1,'学到了');}
     else{S.rivalDone=false;await say('老街咖啡老板','慢走。','owner');}
   },
   async deerTalk(n){
     const S=G.state;
     if(S.deer||S.ch!=='q'||S.q!==1){await say('小鹿茶店员',S.deer?'小鹿茶现在是独立品牌啦！奶茶卖得可好了。':'欢迎来小鹿茶！要一杯奶茶吗？','deer');return;}
-    const c=await choose('小鹿茶店员','老板！我们的奶茶其实挺受欢迎的。要不要把小鹿茶做成独立品牌，开到更多城市？',[{label:'做！',sub:'现金 −1.5 亿 · 之后每季真实营收 +0.8 亿'},{label:'以后再说'}],'deer');
+    const c=await choose('小鹿茶店员','老板！奶茶挺受欢迎的，要不要把小鹿茶做成独立品牌，开到更多城市？',[{label:'做！',sub:'现金 −1.5 亿 · 之后每季营收 +0.8 亿'},{label:'以后再说'}],'deer');
     if(c===0){if(S.cash<1.5){await say('店员','好像钱不太够……','deer:worry');return;}S.cash-=1.5;S.perm+=0.8;S.deer=true;await say('小鹿茶店员','太好了！','deer');await spend(1,'小鹿茶独立');}
   },
   async news(n){
-    const S=G.state;
+    const S=G.state;if(S.ch==='q'&&S.q===2)S.flags.newsQ4=true;
     const opts=[{label:'花钱买几篇正面报道',sub:'现金 −0.5 亿 · 股价 +5%'},{label:'接受采访，聊聊公司'},{label:'没事'}];
     const c=await choose('林记者',S.ch==='storm'?'现在全城都在等你们的说法。':'瑞幸的老板？稀客。想上头条？',opts,'reporter');
     if(c===0){if(S.cash<0.5)return;S.cash-=0.5;S.qSpend+=0.5;S.pr++;this.setPrice(S.price*1.05,'正面报道，股价 +5%');await say('林记者','……行吧，稿子我来写。不过我只写我看到的东西。','reporter');await spend(1,'买了报道');}
@@ -5088,40 +5090,42 @@ const Whale={
   async bank(n){
     const S=G.state;
     if(S.ch==='q'){
-      const amt=this.raiseAmt(1);
-      const c=await choose('投行经理',`股价 $${$2(S.price)}。按现在的价格增发，大概能融到 <b>${amt.toFixed(0)} 亿</b>。股价越高，融到的钱越多。`,[
-        {label:`增发新股，融 ${amt.toFixed(0)} 亿`,sub:'股价会被摊薄 −6% · 每个季度只能一次',disabled:S.lastRaise===S.q},
-        {label:'向银行贷款 10 亿',sub:`每回合利息 0.5 亿${S.loan?` · 已经借了 ${S.loan} 亿`:''}`,disabled:S.loan>=20},
-        {label:'把我自己的股票押出去借钱',sub:'个人拿钱 · 股价大跌时银行会强卖',disabled:S.pledge},
-        {label:'不用了'}],'banker');
-      if(c===0){S.cash+=amt;S.lastRaise=S.q;S.raised=true;this.setPrice(S.price*0.94);await card(`<h2>增发完成：+${amt.toFixed(0)} 亿</h2>${learnHTML(['融资','增发'])}<p>新股东进来了，每股能分到的东西变少了一点，所以股价跌了一些。</p>`);await spend(1,'融资完成');}
-      else if(c===1){S.cash+=10;S.loan+=10;await card(`<h2>贷款 10 亿</h2>${learnHTML(['融资'])}<p>钱到账了。以后每个回合都要付利息。</p>`);await spend(1,'贷款到账');}
-      else if(c===2){S.pledge=true;await card(`<h2>你质押了自己的股票</h2>${learnHTML(['股权质押'])}<p>你个人拿到了一大笔钱，但这钱进不了公司账上。只要股价不崩，就相安无事。</p>`);await spend(1);}
+      // 前两季是缺钱才来：增发或贷款；年底是趁股价高来：增发或质押
+      const amt=this.raiseAmt(1),late=S.q===2,done=S.lastRaise===S.q;
+      const O=late?[{k:0,label:`趁年底股价高，增发融 ${amt.toFixed(0)} 亿`,sub:'股价 −6% · 每季只能一次',disabled:done},
+          {k:2,label:'把我自己的股票押给银行借钱',sub:'钱归个人 · 股价大跌时银行会强卖',disabled:S.pledge},{k:3,label:'先不融资'}]
+        :[{k:0,label:`增发新股，融 ${amt.toFixed(0)} 亿`,sub:'股价 −6% · 每季只能一次',disabled:done},
+          {k:1,label:'向银行贷款 10 亿',sub:`每回合利息 0.5 亿${S.loan?` · 已经借了 ${S.loan} 亿`:''}`,disabled:S.loan>=20},{k:3,label:'不用了'}];
+      const ci=await choose('投行经理',`股价 $${$2(S.price)}。现在多印一批新股卖掉（这叫增发），能融到 <b>${amt.toFixed(0)} 亿</b>。`,O,'banker'),c=O[ci]?O[ci].k:3;
+      if(c===0){S.cash+=amt;S.lastRaise=S.q;S.raised=true;this.setPrice(S.price*0.94);tagTerms(['融资','增发']);await say('投行经理','钱到账了。股票变多，每一股分到的就少一点，所以股价跌了一些。','banker');await spend(1,'融资完成');}
+      else if(c===1){S.cash+=10;S.loan+=10;tagTerms(['融资']);await say('投行经理','10 亿到账了。以后每个回合都要付利息。','banker');await spend(1,'贷款到账');}
+      else if(c===2){S.pledge=true;tagTerms(['股权质押']);await say('投行经理','钱打到您个人账上了，公司一分没有。只要股价不崩，就相安无事。','banker');await spend(1);}
+      else S.flags.bankNo=S.q;
       return;
     }
     if(S.ch!=='jan'||S.flags.bankDone){await say('投行经理','合作愉快。','banker');return;}
     const big=this.raiseAmt(1.2);
-    const c=await choose('投行经理',`股价 $${$2(S.price)}，正是好时候！增发新股再加一笔可转债，按现在的价格能融到 <b>${big.toFixed(0)} 亿</b>。`,[
-      {label:`增发 + 可转债，融 ${big.toFixed(0)} 亿`,sub:'公司现金大增 · 新投资者入场'},{label:'把我的股票押给银行借钱',sub:'个人拿钱 · 有爆仓风险',disabled:S.pledge},{label:'都做',disabled:S.pledge},{label:'不融资'}],'banker');
+    const c=await choose('投行经理',`股价 $${$2(S.price)}，正是好时候！增发新股，再借一笔能换成股票的债（可转债），能融到 <b>${big.toFixed(0)} 亿</b>。`,[
+      {label:`增发 + 可转债，融 ${big.toFixed(0)} 亿`,sub:'钱归公司'},{label:'把我的股票押给银行借钱',sub:'钱归个人 · 股价大跌时银行会强卖',disabled:S.pledge},{label:'都做',disabled:S.pledge},{label:'不融资'}],'banker');
     S.flags.bankDone=true;
     if(c===0||c===2){S.raised=true;S.cash+=big;this.setPrice(S.price*1.03);}
     if(c===1||c===2)S.pledge=true;
-    await card(`<h2>${c===3?'没有融资':'融资完成'}</h2>${c===0||c===2?learnHTML(['增发']):''}${c===1||c===2?learnHTML(['股权质押']):''}${this.fakeTotal()>0&&(c===0||c===2)?'<p class="muted">如果真相败露，这次买股票的新投资者会亏得最惨。</p>':''}<div class="fact">2020 年 1 月，瑞幸确实完成了增发和可转债发行，共融资约 11 亿美元。公司的大股东也质押了大量股票。</div>`);
+    await card(`<h2>${c===3?'没有融资':'融资完成'}</h2>${c===0||c===2?tagTerms(['增发']):''}${c===1||c===2?tagTerms(['股权质押']):''}<div class="fact">2020 年 1 月，瑞幸靠增发和可转债融资约 11 亿美元，大股东也质押了大量股票。</div>`);
     await spend(1,'融资谈完');
   },
   // —— 吹哨人 ——
   async whistleEnd(){
     const S=G.state;
-    await card(`<span class="eyebrow">${dateStr(S.day)} · 晨报头版</span><h2>前店员揭发：订单号是总部让跳的</h2><p>被你开除的小周带着他偷偷记下的订单号和真实客流，找到了晨报的林记者。报道一出，股价当天暴跌。</p>${learnHTML(['吹哨人'])}`);
+    await card(`<span class="eyebrow">${dateStr(S.day)} · 晨报头版</span><h2>一个下午，12 单，21 个号</h2><p>被你开除的小周，把他数杯子的那张纸交给了晨报的林记者。股价当天暴跌。</p>${tagTerms(['吹哨人'])}`);
     const p0=S.price;this.setPrice(S.price*0.3);await Fall.run({who:'whale',kind:'whistle',from:p0,to:S.price,halts:6,day:S.day});await this.ending('w_whistle');
   },
   // —— 第三章：风暴 ——
   async storm(){
     const S=G.state;
-    if(this.fakeTotal()<=0){S.ch='done';await card(`<span class="eyebrow">2020 年 1 月 31 日</span><h2>狼群路过，没有停下</h2><p>一群做空者在城里转了几个月，蹲店、捡小票、翻账本，最后什么也没找到。你们的数字经得起数。</p>`);await this.ending(S.coconut?'w_coconut':'w_honest');return;}
-    S.ch='storm';S.turnsLeft=2;S.chapterJump=true;S.ap=APMAX;
-    const ev=[];if(S.fake.jump>0)ev.push('上千人守在门店录了一万多小时视频，收集了两万多张小票，订单号被跳号');if(S.fake.voucher>0)ev.push('关联公司大批买券，仓库里的券堆成山');if(S.fake.ads>0)ev.push('第三方监测显示，广告费被大幅虚报');if(S.zhou==='sus')ev.push('一名店员匿名作证');if(S.flags.metric)ev.push('所谓“门店层面赚钱”，是把补贴挪到别的账上算出来的');if(S.flags.countPending)ev.push('宣布“超过星巴克”时，几百家店其实还没开业');
-    await card(`<span class="eyebrow">2020 年 1 月 31 日</span><h2>一份匿名报告</h2><p>浑水在推特上公开了一份匿名长篇报告，并说明自己持有空头仓位。报告说：</p><ul style="margin:0;padding-left:18px">${ev.map(e=>`<li>${e}</li>`).join('')}</ul>${learnHTML(['做空','做空报告'])}<p>当天股价盘中一度暴跌两成多。记者们已经挤满了交易所大厅。</p>`);
+    if(this.fakeTotal()<=0){S.ch='done';await card(`<span class="eyebrow">2020 年 1 月 31 日</span><h2>狼群路过，没有停下</h2><p>一群做空者在城里转了几个月，蹲店、捡小票、翻账本，最后什么也没找到。天亮前，他们走了。</p>`);await this.ending(S.coconut?'w_coconut':'w_honest');return;}
+    S.ch='storm';S.turnsLeft=1;S.chapterJump=S.flags.skipCard=true;S.ap=APMAX;
+    const ev=[];if(S.fake.jump>0)ev.push('上千人蹲店，录下一万多小时视频，收了两万多张小票：订单号在跳号');if(S.fake.voucher>0)ev.push('关联公司大批买券，仓库里的券堆成山');if(S.fake.ads>0)ev.push('广告费被大幅虚报');if(S.zhou==='sus')ev.push('一名店员匿名作证');if(S.flags.metric)ev.push('“门店赚钱”是把补贴挪到别的账上算出来的');if(S.flags.countPending)ev.push('“超过星巴克”时，几百家店还没开业');
+    await card(`<span class="eyebrow">2020 年 1 月 31 日</span><h2>一份匿名报告</h2><p>做空机构浑水公开了一份匿名报告。做空就是赌股价会跌，跌得越多他们赚得越多。报告说：</p><ul style="margin:0;padding-left:18px">${ev.map(e=>`<li>${e}</li>`).join('')}</ul>${tagTerms(['做空','做空报告'])}<p>当天股价盘中一度暴跌两成多。记者已经挤满了大厅。</p>`);
     this.setPrice(S.price*0.89);
     await this.presser();
   },
@@ -5133,25 +5137,25 @@ const Whale={
     ];
     if(S.fake.voucher>0)Qs.push(['外媒记者','报告提到关联公司大量购买咖啡券，这是正常交易吗？',['当然是正常交易','无可奉告','这部分我们会自查']]);
     Qs.push(['分析师','你们还会按计划继续开店吗？',['会，而且开得更快','看情况','先放慢，把账理清楚']]);
-    await say('','你走上发布会讲台。闪光灯一刻不停。每个问题你只有几秒钟回答。');
+    await say('','你走上发布会讲台。每个问题你只有几秒钟回答。');
     for(const q of Qs){
       const r=await choose(q[0],q[1],q[2].map(l=>({label:l})),'reporter',6000);
       if(r===-1){dodge++;await say('','（你沉默了几秒。台下一片哗然。）');}
       else if(r===2)truth++;else if(r===1)dodge++;else deny++;
     }
-    if(truth>=2){S.admitted=true;const p0=S.price;this.setPrice(S.price*0.45,'承认问题，股价暴跌');await card(`<h2>你在发布会上承认了问题</h2><p>全场安静了几秒，然后快门声像雨点一样落下。股价当天暴跌。但你是在被审计揭穿之前说出来的。</p>`);await Fall.run({who:'whale',kind:'admit',from:p0,to:S.price,halts:4,day:S.day});await this.ending(S.coconut?'w_coconut':'w_admit');return;}
+    if(truth>=2){S.admitted=true;const p0=S.price;this.setPrice(S.price*0.45,'承认问题，股价暴跌');await card(`<h2>你在发布会上承认了问题</h2><p>全场安静了几秒，然后快门声像雨点一样落下。股价当天暴跌，但这是你自己先说出来的。</p>`);await Fall.run({who:'whale',kind:'admit',from:p0,to:S.price,halts:4,day:S.day});await this.ending(S.coconut?'w_coconut':'w_admit');return;}
     S.stance=deny>=dodge?'deny':'dodge';
-    if(deny>=2)learnHTML(['诽谤']);
+    if(deny>=2)tagTerms(['诽谤']);
     this.setPrice(S.price*(S.stance==='deny'?1.14:1.04),S.stance==='deny'?'强硬否认，股价反弹':'含糊其辞，股价小幅反弹');
-    await card(`<span class="eyebrow">第三章</span><h2>审计季</h2><p>${S.stance==='deny'?'你的强硬起了作用，很多投资者选择相信公司，股价很快收复了跌幅。':'市场将信将疑，股价没再大跌。'}可是 2019 年年报的审计已经开始了。</p>${learnHTML(['审计','信息不对称'])}<p class="muted">去会计所见审计师。3 月底之前，你还有一些时间。</p>`);
+    await card(`<span class="eyebrow">第三章</span><h2>审计季</h2><p>${S.stance==='deny'?'很多投资者选择相信公司，股价收复了跌幅。':'市场将信将疑，股价没再大跌。'}可是年报的审计开始了：外面的会计师要来查账，查过才肯签字。</p>${tagTerms(['审计','信息不对称'])}<p class="muted">去会计所见审计师。</p>`);
     S.day=Math.max(S.day,216);
   },
   async audit(n){
     const S=G.state;
     if(S.ch!=='storm'){await say('审计师','年报审计明年三月开始。到时候我们会查得很细。','auditor');return;}
     if(S.flags.auditDone){await say('审计师','我们会把结论如实写在报告里。','auditor');return;}
-    const c=await choose('审计师',`我们在核对 2019 年的销售。有一批大额收入来自几家背景不明的公司${S.cover?'，而且仓库最近有一批“处理记录”':''}。你能解释一下吗？`,[
-      {label:'全力配合，把材料都给你们',sub:'她会查到的'},{label:'拖一拖，说材料还在整理'},{label:'换一家审计所'},{label:'说是财务老钱一个人干的'},{label:'坦白：数字有假'}],'auditor');
+    const c=await choose('审计师',`2019 年有一批大额收入来自几家背景不明的公司${S.cover?'，仓库最近还有一批“处理记录”':''}。你能解释一下吗？`,[
+      {label:'全力配合，把材料都给你们'},{label:'拖一拖，说材料还在整理'},{label:'换一家审计所'},{label:'说是财务老钱一个人干的'},{label:'坦白：数字有假'}],'auditor');
     S.flags.auditDone=true;
     if(c===4){S.admitted=true;const p0=S.price;this.setPrice(S.price*0.45,'主动坦白');await card(`<h2>你在审计师面前坦白了</h2><p>公司随后发布公告，启动内部调查。股价暴跌，但你没有等到被揭穿的那一天。</p>`);await Fall.run({who:'whale',kind:'admit',from:p0,to:S.price,halts:4,day:S.day});await this.ending(S.coconut?'w_coconut':'w_admit');return;}
     if(c===2){S.auditQuit=true;await say('审计师','……那我们只能辞任，并在公告里写明原因。','auditor:angry');const p0=S.price;this.setPrice(S.price*0.4,'审计师辞任');await card(`<h2>审计师辞任</h2><p>“审计师辞任”这几个字一出现在公告里，市场就明白了。股价当天腰斩。</p>`);await Fall.run({who:'whale',kind:'auditquit',from:p0,to:S.price,halts:5,day:S.day});await this.ending('w_auditquit');return;}
@@ -5164,59 +5168,67 @@ const Whale={
     const S=G.state;S.cnt=S.cnt||{};
     if(S.ch!=='storm'){await say('公关总监','现在没什么要应对的。','banker');return;}
     const all=[
-      {k:'buy',label:'回购股票',sub:'公司拿 10 亿把自己的股票买回来 · 股价 +8%',dis:S.cash<12},
-      {k:'check',label:'请第三方机构来核查',sub:'花 1 亿，请专业机构出一份报告证明做空报告是错的'},
-      {k:'sue',label:'起诉做空机构诽谤',sub:'花 0.5 亿请律师 · 股价 +4%'},
+      {k:'buy',label:'回购股票',sub:'拿公司 10 亿买回自己的股票 · 股价 +8%',dis:S.cash<12},
+      {k:'check',label:'请第三方机构来核查',sub:'1 亿 · 出一份报告证明你们没错'},
+      {k:'sue',label:'起诉做空机构诽谤',sub:'0.5 亿 · 股价 +4%'},
       {k:'kol',label:'花钱请财经大 V 说好话',sub:'0.3 亿 · 股价 +5%'}];
     const avail=all.filter(x=>!S.cnt[x.k]);if(!avail.length){await say('公关总监','能做的都做了。剩下的，就看审计了。','banker');return;}
-    const c=await choose('公关总监','做空报告出来了，外面都在等我们的动作。怎么反击？（每样都算一件事）',[...avail.map(x=>({label:x.label,sub:x.sub,disabled:x.dis})),{label:'先不反击'}],'banker');
+    const c=await choose('公关总监','外面都在等我们的动作。怎么反击？',[...avail.map(x=>({label:x.label,sub:x.sub,disabled:x.dis})),{label:'先不反击'}],'banker');
     const it=avail[c];if(!it)return;S.cnt[it.k]=true;
-    if(it.k==='buy'){S.cash-=10;this.setPrice(S.price*1.08,'回购托住了股价');await card(`<h2>回购</h2><p>公司宣布拿出 10 亿回购股票。买盘一进来，股价稳住了。</p>${learnHTML(['回购'])}<p class="muted">如果公司的数字是真的，这是对自己有信心；如果数字是假的，这 10 亿就是在拿公司的钱，替自己的谎话撑场面。</p>`);}
-    if(it.k==='sue'){S.cash-=0.5;S.flags.suedDay=S.day+18;this.setPrice(S.price*1.04,'起诉做空机构');await card(`<h2>起诉做空机构</h2><p>公司宣布起诉做空机构诽谤。新闻标题很硬气，股价涨了一点。</p>${learnHTML(['诽谤'])}<p class="muted">打官司要拿证据。对方的律师，也会向你要证据。</p>`);}
-    if(it.k==='kol'){S.cash-=0.3;S.flags.kolDay=S.day+14;this.setPrice(S.price*1.05,'大 V 们在帮你说话');await say('公关总监','安排好了。今晚就有几篇“深度分析”出来，说做空报告漏洞百出。','banker:happy');}
-    if(it.k==='check'){S.cash-=1;await say('核查机构','我们会派人去门店数客流、查银行流水。给我们两周。','auditor');
-      const r=await choose('核查机构','两周后，核查机构的负责人打来电话：“数字对不上。门店的真实客流比你们报的少了一大截。我们的报告怎么写？”',[
-        {label:'照实写，公开发布',sub:'等于承认问题'},{label:'先压着，只对外说“核查还在进行”',sub:'拖时间'},{label:'换一家“听话”的机构',sub:'再花 1 亿'}],'auditor');
-      if(r===0){S.admitted=true;const p0=S.price;this.setPrice(S.price*0.5,'公开核查结果，股价暴跌');await card(`<h2>你公开了核查结果</h2><p>你请来的人，证明了做空报告说的是真的。股价当天腰斩，但这是公司自己说出来的。</p>`);await Fall.run({who:'whale',kind:'admit',from:p0,to:S.price,halts:4,day:S.day});await this.ending(S.coconut?'w_coconut':'w_admit');return;}
+    if(it.k==='buy'){S.cash-=10;this.setPrice(S.price*1.08,'回购托住了股价');await card(`<h2>回购</h2><p>公司拿 10 亿买回自己的股票。买盘一进来，股价稳住了，账上空了一块。</p>${tagTerms(['回购'])}`);}
+    if(it.k==='sue'){S.cash-=0.5;S.flags.suedDay=S.day+18;this.setPrice(S.price*1.04,'起诉做空机构');await card(`<h2>起诉做空机构</h2><p>新闻标题很硬气，股价涨了一点。</p>${tagTerms(['诽谤'])}<p>对方的律师只回了一句：好，请把数据带来。</p>`);}
+    if(it.k==='kol'){S.cash-=0.3;S.flags.kolDay=S.day+14;this.setPrice(S.price*1.05,'大 V 们在帮你说话');await say('公关总监','安排好了，今晚就有几篇“深度分析”，说做空报告漏洞百出。','banker:happy');}
+    if(it.k==='check'){S.cash-=1;      const r=await choose('核查机构','两周后，核查机构打来电话：“数字对不上，真实客流比你们报的少了一大截。报告怎么写？”',[
+        {label:'照实写，公开发布'},{label:'先压着，对外说“还在核查”',sub:'拖时间'},{label:'换一家“听话”的机构',sub:'再花 1 亿'}],'auditor');
+      if(r===0){S.admitted=true;const p0=S.price;this.setPrice(S.price*0.5,'公开核查结果，股价暴跌');await card(`<h2>你公开了核查结果</h2><p>你请来的人，证明了做空报告是真的。股价当天腰斩，但这是公司自己说出来的。</p>`);await Fall.run({who:'whale',kind:'admit',from:p0,to:S.price,halts:4,day:S.day});await this.ending(S.coconut?'w_coconut':'w_admit');return;}
       if(r===1){S.flags.suppress=true;this.setPrice(S.price*1.03);await say('核查机构','好吧。不过我们的工作底稿会一直留着。','auditor');}
       if(r===2){S.cash-=1;S.flags.shop=true;S.flags.kolDay=S.flags.kolDay||S.day+10;await say('公关总监','新的机构说，下周就能出一份“数据基本真实”的报告。','banker');}}
     await spend(1,'反击做空报告');
   },
   async suedEvent(){
     const S=G.state;
-    const c=await choose('法院','你起诉做空机构诽谤。对方律师向法院申请：要求瑞幸交出 2019 年每家门店的原始销售数据，证明报告是错的。',[
-      {label:'交出数据',sub:'数据一交，什么都藏不住'},{label:'撤诉',sub:'股价 −6% · 外面会觉得你心虚'},{label:'拖着，说数据涉及商业机密',sub:'股价 −3%'}],'auditor');
-    if(c===0){S.admitted=true;const p0=S.price;this.setPrice(S.price*0.45,'原始数据曝光');await card(`<h2>原始数据交出去了</h2><p>对方律师花了一个周末就算清楚了：门店真实的销量，比财报上少了将近一半。这场官司，等于你自己把证据递到了法庭上。</p>`);await Fall.run({who:'whale',kind:'admit',from:p0,to:S.price,halts:5,day:S.day});await this.ending('w_admit');return;}
+    const c=await choose('法院','对方律师向法院申请：要求瑞幸交出 2019 年每家门店的原始销售数据。',[
+      {label:'交出数据'},{label:'撤诉',sub:'股价 −6%'},{label:'拖着，说数据涉及商业机密',sub:'股价 −3%'}],'auditor');
+    if(c===0){S.admitted=true;const p0=S.price;this.setPrice(S.price*0.45,'原始数据曝光');await card(`<h2>原始数据交出去了</h2><p>对方律师花了一个周末就算清楚了：真实销量比财报上少了将近一半。证据是你自己递上法庭的。</p>`);await Fall.run({who:'whale',kind:'admit',from:p0,to:S.price,halts:5,day:S.day});await this.ending('w_admit');return;}
     if(c===1)this.setPrice(S.price*0.94,'撤诉了');else this.setPrice(S.price*0.97);
-    await card(`<h2>${c===1?'撤诉':'拖着'}</h2><p>${c===1?'记者在标题里用了“悄悄撤诉”四个字。':'法官给了你一个月时间。审计师也在看着。'}</p>`);
+    await say('法院',c===1?'准许撤诉。（第二天的标题里写着“悄悄撤诉”。）':'给你们一个月时间。','auditor');
   },
   async finale(){
     const S=G.state;
-    await card(`<span class="eyebrow">2020 年 4 月 2 日</span><h2>公司公告</h2><p>审计师拒绝在有问题的账上签字。瑞幸宣布：内部调查发现，2019 年第二到第四季度虚增了约 22 亿元交易额${S.flags.blame?'，首席运营官等人被停职':''}。</p><p>消息在开盘前传遍了整座城。</p>${learnHTML(['停牌','退市'])}`);
-    if(S.cnt&&(S.cnt.buy||S.flags.suppress||S.flags.shop))await card(`<h2>反击的代价</h2><p>${[S.cnt.buy?'回购花掉的 10 亿，跟着股价一起蒸发了。':'',S.flags.suppress?'压在抽屉里的那份核查报告，被记者翻了出来。':'',S.flags.shop?'“听话”的第二家核查机构，被监管约谈了。':''].filter(Boolean).join('')}</p>`);
+    await card(`<span class="eyebrow">2020 年 4 月 2 日</span><h2>公司公告</h2><p>审计师拒绝在有问题的账上签字。瑞幸宣布：内部调查发现，2019 年第二到第四季度虚增了约 22 亿元交易额${S.flags.blame?'，首席运营官等人被停职':''}。</p>${tagTerms(['停牌','退市'])}${S.cnt&&(S.cnt.buy||S.flags.suppress||S.flags.shop)?`<p class="muted">${[S.cnt.buy?'回购花掉的 10 亿，跟着股价一起蒸发了。':'',S.flags.suppress?'压着的那份核查报告，被记者翻了出来。':'',S.flags.shop?'“听话”的第二家核查机构，被监管约谈了。':''].filter(Boolean).join('')}</p>`:''}`);
     await Fall.run({who:'whale',kind:'crash',from:S.price,to:S.price*0.25});
     await this.ending(S.pledge?'w_pledge':'w_crash');
   },
+  // 结尾翻开老钱的本子。只摆数字，让玩家自己看出来
+  async openBook(){
+    const S=G.state,B=S.book||[],yi=x=>x.toFixed(1)+' 亿';
+    if(!B.length){if(this.fakeTotal()<=0)await say('老钱','（他把一个本子放在你桌上。）一直备着，没用上。您留个纪念。','cfo');return;}
+    await card(`<span class="eyebrow">老钱的本子</span><h2>一共${['一','两','三'][B.length-1]}行</h2><div class="cmp"><div class="cmp-h"><span></span><span>当时差</span><span>多写了</span></div>${B.map(x=>`<div class="cmp-r"><b>${x.t}</b><span>${yi(x.gap)}</span><span>${yi(x.v)}</span></div>`).join('')}</div>`);
+    const c=await choose('老钱','要是能回到其中一天，您回哪天？',[...B.map(x=>({label:x.t+'，合上本子'})),{label:'哪天都不回'}],'cfo');
+    if(c<0||c>=B.length){await say('老钱','（他点点头，把本子收了起来。）','cfo');return;}
+    const owe=B.slice(0,c).reduce((m,x)=>m+x.v,0)+B[c].gap;
+    await say('老钱',owe<.05?'那天，其实一分都不差。':`那天要认的，是 ${yi(owe)}。（他看了一眼最后一行，没有再说话。）`,'cfo');
+  },
   async ending(key){
-    const S=G.state;S.over=true;S.ch='done';gotEnding(key);
+    const S=G.state;S.over=true;S.ch='done';gotEnding(key);if(key!=='w_broke')await this.openBook();
     store.set('lk2_whale',{jump:S.fake.jump,voucher:S.fake.voucher,ads:S.fake.ads,zhouFired:S.zhou==='fired',zhouSus:S.zhou==='sus'});
     const E=ENDINGS[key];
     const body={
       w_honest:'<p>你一个假数字都没报。成绩没那么耀眼，股价也没有冲上天'+(S.cash<3?'，账上也只剩一点点钱了，接下来得勒紧裤腰带过日子。</p>':'，但公司活得好好的。</p>')+'<div class="fact">真实的瑞幸在造假败露后经历了退市、换帅和债务重组，后来靠真实经营重新站起来，2023 年门店数超过了星巴克中国。</div>',
       w_coconut:`<p>${S.admitted?'你认了错，付出了代价。':'你一直诚实经营。'}那年冬天，你把口袋里的那颗椰子交给研发部：“做一杯椰子拿铁试试。”</p><p>2021 年春天，“生椰拿铁”卖爆了。</p><div class="fact">2021 年，瑞幸推出的生椰拿铁大受欢迎，成为公司重新站起来的关键产品之一。</div>`,
-      w_admit:'<p>你在被审计揭穿之前认了错。股价暴跌，代价沉重，但公司保住了最后一点信任。</p><p class="muted">历史上没人这么选。主动认错会不会好一点？至少少了“拒不承认”这一条。</p>',
-      w_crash:'<div class="fact">几天后股票停牌，2020 年 6 月从纳斯达克退市。美国证监会（SEC）最终与公司以 1.8 亿美元和解，中国市场监管部门也作出了处罚。</div>'+(S.raised?'<p>你在高位增发的那批股票，新投资者几个月后手里只剩零头。</p>':''),
+      w_admit:'<p>你在被审计揭穿之前认了错。股价暴跌，罚款一样没少。第二天，门店照常开门。</p>',
+      w_crash:'<p>几天后停牌，6 月退市，罚款和官司接踵而来。</p>'+(S.raised?'<p>你在高位增发的那批股票，买进的人手里只剩零头。</p>':''),
       w_pledge:'<p>股价崩盘那几天，银行打来电话：你质押的股票跌破了警戒线，必须补钱。你补不上，银行把你的股票强行卖掉了。</p><div class="fact">2020 年 4 月，瑞幸大股东质押的股票因股价暴跌被债权人强制处置。</div>',
-      w_whistle:'<p>你开除了一个发现问题的人。他转身就把问题告诉了所有人。</p>',
-      w_auditquit:'<p>审计师不肯签字，你就想换掉审计师。可市场比你想象的更懂这意味着什么。</p>',
-      w_broke:'<p>你开了太多店、发了太多券，却没在股价高的时候融到足够的钱。现金流断了，再好的故事也讲不下去。</p><p class="muted">真实的瑞幸靠一次又一次的融资撑过了烧钱期。股价高，融资才容易——这也是很多公司想把财报做好看的原因。</p>',
+      w_whistle:'<p>小周走的那天，带走了一个小本子。上面是他数的杯数。</p>',
+      w_auditquit:'<p>审计师不肯签字，你就换一个审计师。公告只有两行，市场看懂了。</p>',
+      w_broke:'<p>店还亮着灯，工资发不出来了。</p><div class="fact">真实的瑞幸靠一次又一次的融资撑过了烧钱期。</div>',
     }[key];
     const ch=await endCard('whale',`<span class="eyebrow">结局 · ${E[0]}</span><h2>${E[1]}</h2>
       <div class="grid2"><div class="kv"><span>累计虚增</span><b>${this.fakeTotal().toFixed(1)} 亿</b></div><div class="kv"><span>最后股价</span><b>$${$2(S.price)}</b></div><div class="kv"><span>公司现金</span><b>${S.cash.toFixed(1)} 亿</b></div><div class="kv"><span>门店</span><b>${S.stores} 家</b></div></div>
       ${chart(S.hist)}${body}
       <p class="eyebrow">这一局的评级</p>${this.rating(key)}
-      ${bookHTML(key)}
-      <p class="muted">你这局留下的破绽已经记下来了。去当狼，城里能找到的证据就是它们。</p>`,[{label:['w_honest','w_coconut'].includes(key)?'东山再起：真实的瑞幸怎么翻身':'东山再起：退市以后怎么翻身'},{label:'去当狼'},{label:'再当一次鹿'}]);
+      <details class="tx"><summary>图鉴 · 鹿的结局和城里的彩蛋</summary>${bookHTML(key)}</details>
+      <p class="muted">这局的破绽已经记下来了，去当狼就能找到它们。</p>`,[{label:['w_honest','w_coconut'].includes(key)?'东山再起：真实的瑞幸怎么翻身':'东山再起：退市以后怎么翻身'},{label:'去当狼'},{label:'再当一次鹿'}]);
     if(ch===0){Reborn.start('whale');return;}
     if(ch===1)Wolf.start();else Whale.start();
   },
@@ -6987,9 +6999,9 @@ function musLabel(){const b=$('bMus');if(b){b.textContent=MUS.on?'♪':'♪̸';b
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{if(MUS.on){musStart();if(AC&&AC.state==='suspended')AC.resume();}},{passive:true}));
 // ================= 结局分享图 + 投资者自查清单 =================
 const ENDQ={
-  w_honest:'数字慢一点没关系，真的就行。',w_coconut:'救公司的不是故事，是一杯好喝的咖啡。',w_admit:'认错很疼，但比被揭穿轻。',
-  w_crash:'谎话要用更多的谎话去圆，直到圆不上。',w_pledge:'押上自己的股票借钱，股价一跌，先倒的是自己。',w_whistle:'开除发现问题的人，问题不会消失。',
-  w_auditquit:'换掉说真话的人，市场听得懂。',w_broke:'再好的故事，也撑不过现金流断掉。',
+  w_honest:'那个本子，一直是空的。',w_coconut:'那年冬天，他口袋里有一颗椰子。',w_admit:'快门声停了，屋里很静。',
+  w_crash:'第一次，只差一点点。',w_pledge:'银行的电话，是早上打来的。',w_whistle:'他数了一下午，只有 12 单。',
+  w_auditquit:'签字的那一栏，还空着。',w_broke:'灯还亮着，工资发不出来了。',
   f_hunt:'数据会说谎，可小票不会。',f_put:'用小钱下注，把最坏的结果先算清楚。',f_liq:'看对了方向，也要活到真相出来那天。',
   f_free:'揭穿造假这件事本身，就值得做。',f_early:'落袋为安，也是一种本事。',f_sec:'把证据交给该看的人。',f_fake:'假证据打不倒假账，只会打倒自己。',
   f_sold:'情报卖了钱，真相还在原地。',f_clean:'找不到破绽，说明它可能真的没有。',
