@@ -71,7 +71,7 @@ const tag=mob?'phone':'desk';
   for(const [ci,pi] of [[0,0],[0,1],[1,0],[1,1],[1,2],[1,3]]){
     await p.evaluate(()=>__HUB.goHall());await p.waitForTimeout(150);
     const c=await p.evaluate(ci=>{const c=__HUB.CASES[ci];return {door:c.door,k:c.persp.map(x=>x.k),room:c.room};},ci);
-    if(pi===0){await walk('y',96);await walk('x',c.door*16+24);await walk('y',62);await act();}else await p.evaluate(ci=>{__HUB.Hall.enterRoom(__HUB.CASES[ci]);},ci);
+    if(pi===0){await walk('y',96);await walk('x',c.door*16+28);await walk('y',62);await act();}else await p.evaluate(ci=>{__HUB.Hall.enterRoom(__HUB.CASES[ci]);},ci);
     await p.waitForFunction(r=>__map()&&__map().base===r&&__lockN()===0,c.room,{timeout:8000});
     await p.evaluate(([ci,pi])=>{const c=__HUB.CASES[ci];__HUB.Hall.pick(c,c.persp[pi]);},[ci,pi]);await p.waitForTimeout(400);await tap(p.locator('#ocard .btn.primary'));
     const ok=await p.waitForFunction(k=>__G.mode===k,c.k[pi],{timeout:8000}).then(()=>1,()=>0);await p.waitForTimeout(1200);if(pi===0)await shot('case-'+c.k[pi]);
