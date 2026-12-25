@@ -1,0 +1,3 @@
+{ "name": "3d-tavern", "private": true, "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": { "three": "0.188.0", "esbuild": "^0.28.0", "@fontsource/noto-serif-sc": "^5.2.0", "subset-font": "^2.4.0" } }
