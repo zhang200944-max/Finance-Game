@@ -1,8 +1,8 @@
 // 打包成一个能双击打开的单文件：three.js、代码、用到的汉字字体全部塞进去，不需要联网
 import { build } from 'esbuild'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module'; import subset from 'subset-font';
 const here = path.dirname(fileURLToPath(import.meta.url)), req = createRequire(import.meta.url), out = path.join(here, '..', '3d-tavern_金葡萄酒馆.html');
-const js = (await build({ entryPoints: [path.join(here, 'src/main.js')], bundle: true, minify: true, format: 'iife', target: 'es2020', write: false, legalComments: 'inline' })).outputFiles[0].text;
-const src = fs.readdirSync(path.join(here, 'src')).map(f => fs.readFileSync(path.join(here, 'src', f), 'utf8')).join(''); const chars = [...new Set(src + ' 0123456789ƒ')].filter(c => c > '\x1f').join('');
+const js = (await build({ entryPoints: [path.join(here, 'src/main.js')], bundle: true, minify: true, format: 'iife', target: 'es2020', write: false, legalComments: 'inline', loader: { '.webp': 'dataurl' } })).outputFiles[0].text;
+const src = fs.readdirSync(path.join(here, 'src')).filter(f => /\.(js|html)$/.test(f)).map(f => fs.readFileSync(path.join(here, 'src', f), 'utf8')).join(''); const chars = [...new Set(src + ' 0123456789ƒ')].filter(c => c > '\x1f').join('');
 const fdir = path.join(path.dirname(req.resolve('@fontsource/noto-serif-sc/package.json')), 'files'); let css = '';
 for (const w of [400, 700, 900]) for (const s of ['chinese-simplified', 'latin']) { const f = await subset(fs.readFileSync(path.join(fdir, `noto-serif-sc-${s}-${w}-normal.woff2`)), chars, { targetFormat: 'woff2' }); css += `@font-face{font-family:NSC;font-weight:${w};src:url(data:font/woff2;base64,${f.toString('base64')}) format('woff2');unicode-range:${s === 'latin' ? 'U+0-2FF,U+192' : 'U+2000-FFFF'}}\n`; }
 const html = fs.readFileSync(path.join(here, 'src/page.html'), 'utf8').replace('/*FONT*/', () => css).replace('/*JS*/', () => js.replace(/<\/script/g, '<\\/script')); fs.writeFileSync(out, html); console.log(out, (html.length / 1024 | 0) + ' KB', 'font', css.length / 1024 | 0);

@@ -1,24 +1,28 @@
 import * as THREE from 'three';
-import { LOD, makeDetail, makeMaterial, Post, uni, glow, glowTex, rng } from './gfx.js';
+import { LOD, makeDetail, makeMaterial, makeLine, Post, uni, glow, glowTex, rng } from './gfx.js';
 import { Figure } from './figures.js';
 import { buildStreet, PRESET } from './street.js';
 import { buildTavern, ROOM } from './tavern.js';
 import { audio } from './audio.js';
+import skyDusk from './sky/dusk.webp'; import skyNight from './sky/night.webp'; import skyDay from './sky/day.webp';
 
 const $ = s => document.querySelector(s), V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 const TEST = /[?&]test/.test(location.search), CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer:coarse)').matches; const low = coarse && Math.min(screen.width, screen.height) < 820;
 const wait = ms => new Promise(r => G.timers.push({ t: G.clock + ms / 1000, r }));
 const later = (s, f) => G.timers.push({ t: G.clock + s, r: f });
-const G = { clock: 0, timers: [], mode: 'title', scene: null, lock: true, yaw: 0, pitch: .24, dist: 6.4, key: {}, joy: null, near: null, seen: new Set(), oil: true, snow: true };
+const G = { clock: 0, timers: [], mode: 'title', scene: null, lock: true, yaw: 0, pitch: .24, dist: 6.4, key: {}, joy: null, near: null, seen: new Set(), snow: true };
+const SKY = { dusk: skyDusk, night: skyNight, day: skyDay };
+async function loadSky(k) { const im = new Image(); im.src = SKY[k]; await im.decode(); const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; }
+async function setTime(k) { const st = G.street; if (!st.skies[k]) st.skies[k] = await loadSky(k); st.apply(k); goto(G.where); }
 
 async function boot() {
   try { await Promise.race([Promise.all(['400', '700', '900'].map(w => document.fonts.load(w + ' 30px NSC', '换作是你'))), new Promise(r => setTimeout(r, 2500))]); } catch { }
   const cv = $('#c'); let R; try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); } catch (e) { $('#load').innerHTML = '<p>这台设备的浏览器打不开 3D 画面。<br>换 Chrome 或 Safari 再试一次。</p>'; return; }
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.outputColorSpace = THREE.LinearSRGBColorSpace; R.toneMapping = THREE.NoToneMapping; R.info.autoReset = false;
-  LOD.low = low; makeDetail(low ? 256 : 512); const mat = makeMaterial(); G.R = R; G.post = new Post(R); const cam = G.cam = new THREE.PerspectiveCamera(40, 1, .1, 320);
-  await tick0(); G.street = buildStreet(mat, low); await tick0(); G.tavern = buildTavern(mat, low); G.street.apply('dusk');
-  G.cat = new Figure({ cat: true, s: .9, rate: 9 }, mat); G.foot = footprints(G.street.scene); G.flakes = snowfall(G.street.scene); G.breath = breath(G.street.scene); marker();
+  LOD.low = low; makeDetail(low ? 256 : 512); const mat = makeMaterial(); Figure.line = makeLine(); Figure.mat = makeMaterial(true); G.R = R; G.post = new Post(R); const cam = G.cam = new THREE.PerspectiveCamera(40, 1, .1, 320);
+  await tick0(); G.street = buildStreet(mat, low); await tick0(); G.tavern = buildTavern(mat, low); G.street.skies = {}; G.street.skies.dusk = await loadSky('dusk'); G.street.apply('dusk');
+  G.cat = new Figure({ cat: true, s: .9, rate: 9 }, mat); G.foot = footprints(G.street.scene); G.flakes = snowfall(G.street.scene); G.breath = breath(G.street.scene); marker(); G.street.mir.hide.push(G.flakes.m, G.foot.m, ...SPOTS.street.map(q => q.m)); G.street.scene.traverse(o => { if (o.isSkinnedMesh && o.material === Figure.line) G.street.mir.hide.push(o); });
   size(); addEventListener('resize', size); input(); ui();
   goto('street'); toTitle(true); await tick0(); try { R.compile(G.tavern.scene, cam); } catch { }
   $('#load').classList.add('gone'); G.ready = true; let last = performance.now(); const loop = n => { const dt = Math.min(.05, (n - last) / 1000), raw = n - last; last = n; if (!document.hidden) { step(dt); render(); perf(raw); } requestAnimationFrame(loop); };
@@ -29,10 +33,12 @@ const tick0 = () => new Promise(r => setTimeout(r, 20));
 // ---------- 画面大小和自动调清晰度 ----------
 const PF = { dpr: Math.min(devicePixelRatio || 1, low ? 1.6 : 1.75), acc: 0, n: 0, fps: 0, cool: 0 };
 function size() { const w = innerWidth, h = innerHeight; G.R.setPixelRatio(PF.dpr); G.R.setSize(w, h); G.post.size(w, h, PF.dpr); G.asp = w / h; G.cam.aspect = w / h; G.tall = w / h < .8; G.cam.updateProjectionMatrix(); }
-function perf(ms) { if (ms > 250) return; PF.acc += ms; PF.n++; if (PF.acc > 1000) { PF.fps = Math.round(1000 * PF.n / PF.acc); PF.acc = PF.n = 0; if (G.clock > 3 && ++PF.cool > 1) { const lo = low ? .85 : .7; if (PF.fps < 40 && PF.dpr > lo) { PF.dpr = Math.max(lo, PF.dpr * .85); size(); PF.cool = -1; } } const e = $('#fps'); if (e) e.textContent = `每秒 ${PF.fps} 帧 · 清晰度 ${Math.round(PF.dpr / Math.min(devicePixelRatio || 1, low ? 1.6 : 1.75) * 100)}%`; } }
+function perf(ms) { if (ms > 250) return; PF.acc += ms; PF.n++; if (PF.acc > 1000) { PF.fps = Math.round(1000 * PF.n / PF.acc); PF.acc = PF.n = 0; if (G.clock > 3 && ++PF.cool > 1) { const lo = low ? .85 : .7; if (PF.fps < 40 && PF.dpr > lo) { PF.dpr = Math.max(lo, PF.dpr * .85); size(); PF.cool = -1; } else if (PF.fps < 30 && G.street.mir.on) { G.street.mir.on = false; PF.cool = -1; } } const e = $('#fps'); if (e) e.textContent = `每秒 ${PF.fps} 帧 · 清晰度 ${Math.round(PF.dpr / Math.min(devicePixelRatio || 1, low ? 1.6 : 1.75) * 100)}%`; } }
 
 // ---------- 场景切换 ----------
-function goto(w) { G.where = w; const S = G[w]; G.scene = S.scene; S.scene.add(G.cat.g); uni.uSnow.value = w === 'street' ? 1 : 0; const p = G.post.u; if (w === 'street') { const q = G.street.preset; uni.uGlow.value = q.glow; uni.uRim.value.set(q.rim); uni.uRimAmt.value = .5; p.expo.value = q.expo * 1.12; p.warm.value.set(q.warm); p.vig.value = .5; p.sat.value = 1.16; p.bloom.value = .6; } else { uni.uGlow.value = 1; uni.uRim.value.set('#ffc08a'); uni.uRimAmt.value = .35; p.expo.value = 1.0; p.warm.value.set('#fff6ea'); p.vig.value = .72; p.sat.value = 1.1; p.bloom.value = .5; } if (G.marks) G.marks(); }
+function goto(w) { G.where = w; const S = G[w]; G.scene = S.scene; S.scene.add(G.cat.g); uni.uSnow.value = w === 'street' ? 1 : 0; const p = G.post.u; uni.uSkyOn.value = w === 'street' ? 1 : 0; G.cat.wind = w === 'street' ? 1 : .12;
+  if (w === 'street') { const q = G.street.preset; uni.uGlow.value = q.glow; uni.uRim.value.set(q.rim); uni.uRimAmt.value = q.rimA; uni.uSunDir.value.copy(q.disc); uni.uFogA.value.set(q.fog[0]); uni.uFogS.value.set(q.fog[1]); uni.uFogD.value = q.fogD; p.expo.value = q.expo; p.warm.value.set(q.warm); p.vig.value = .22; p.sat.value = q.sat; p.bloom.value = .5; p.soft.value = .15; p.con.value = .22; p.lift.value.set(q.lift); p.sunC.value.set(q.discC); }
+  else { uni.uGlow.value = 1; uni.uRim.value.set('#ffd6a0'); uni.uRimAmt.value = .55; uni.uSunDir.value.set(-.5, .6, -.6).normalize(); uni.uFogA.value.set('#4a2f4c'); uni.uFogS.value.set('#6b3f3a'); uni.uFogD.value = .012; p.expo.value = 1.06; p.warm.value.set('#ffffff'); p.vig.value = .42; p.sat.value = 1.1; p.bloom.value = .5; p.soft.value = .13; p.con.value = .2; p.lift.value.set('#0c0620'); p.sun.value.z = 0; } if (G.marks) G.marks(); }
 const fade = async (v, ms = 700) => { G.fadeT = v; G.fadeR = 1000 / ms; await wait(ms); };
 
 // ---------- 能走的地方 ----------
@@ -44,7 +50,7 @@ function blocked(x, z, y) { const r = .26; if (G.where === 'street' && y < -.6 &
 // ---------- 每一帧 ----------
 const vel = V(0, 0, 0), tmp = V(0, 0, 0), look = V(0, 1, 0), camP = V(0, 3, 9);
 function step(dt) {
-  G.clock += dt; uni.uTime.value = G.clock; G.post.u.time.value = G.clock; G.post.u.oil.value = G.oil ? 1 : 0; for (let i = G.timers.length - 1; i >= 0; i--) if (G.timers[i].t <= G.clock) G.timers.splice(i, 1)[0].r();
+  G.clock += dt; uni.uTime.value = G.clock; G.post.u.time.value = G.clock; for (let i = G.timers.length - 1; i >= 0; i--) if (G.timers[i].t <= G.clock) G.timers.splice(i, 1)[0].r();
   const f = G.post.u.fade; if (G.fadeT !== undefined) { const d = G.fadeT - f.value; f.value += Math.sign(d) * Math.min(Math.abs(d), dt * (G.fadeR || 1.4)); }
   const c = G.cat, p = c.g.position; let ix = 0, iz = 0; if (!G.lock) { const k = G.key; ix = (k.d ? 1 : 0) - (k.a ? 1 : 0); iz = (k.s ? 1 : 0) - (k.w ? 1 : 0); if (G.joy) { ix = G.joy.x; iz = G.joy.y; } }
   let m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; m = 1; } const sy = Math.sin(G.yaw), cy = Math.cos(G.yaw), max = G.key.shift ? 4.6 : 3.3; const ice = G.where === 'street' && p.y < -.7; const ac = 1 - Math.exp(-(ice ? 2.6 : 11) * dt);
@@ -61,7 +67,7 @@ function camera(dt, p) {
   if (s) { const pos = G.tall && s.pt ? s.pt : s.p, lk = G.tall && s.lt ? s.lt : s.l; if (s.push) { s.u = Math.min(1, (s.u || 0) + dt / s.push); } const u = s.u ? s.u * s.u * (3 - 2 * s.u) : 0, to = G.tall && s.pt2 ? s.pt2 : (s.p2 || pos); tmp.copy(pos).lerp(to, u); tmp.x += Math.sin(t * .31) * .06 * sway; tmp.y += Math.sin(t * .43) * .035 * sway; const k = s.cut ? 1 : 1 - Math.exp(-(s.k || 2.2) * dt); camP.lerp(tmp, k); look.lerp(s.l2 ? tmp2.copy(lk).lerp(s.l2, u) : lk, k); s.cut = false; fov = (G.tall && s.ft) || s.f || fov; }
   else {
     const inn = G.where === 'tavern', d = G.dist * (inn ? .86 : 1) * (G.tall ? 1.02 : 1), cp = Math.cos(G.pitch); const hy = p.y + 1.25; tmp.set(p.x + Math.sin(G.yaw) * cp * d, hy + .35 + Math.sin(G.pitch) * d, p.z + Math.cos(G.yaw) * cp * d);
-    if (!inn) { let k = 1; for (let i = 1; i <= 24; i++) { const u = i / 24, z = lerp(p.z, tmp.z, u), y = lerp(hy, tmp.y, u), x = lerp(p.x, tmp.x, u); if (z < .55 || z > 17.75 || y < -.5 || (y < G.street.arch(z) + .3 && Math.abs(x + 12) < 1.7 && z > 5 && z < 15)) { k = (i - 1.4) / 24; break; } } if (k < 1) { k = Math.max(.12, k); tmp.set(lerp(p.x, tmp.x, k), lerp(hy, tmp.y, k) + (1 - k) * .55, lerp(p.z, tmp.z, k)); } } else tmp.y = Math.min(tmp.y, 4.1);
+    if (!inn) { let k = 1; for (let i = 1; i <= 24; i++) { const u = i / 24, z = lerp(p.z, tmp.z, u), y = lerp(hy, tmp.y, u), x = lerp(p.x, tmp.x, u); if (z < .55 || z > 17.75 || y < -.5 || (y < G.street.arch(z) + .3 && Math.abs(x + 12) < 1.7 && z > 5 && z < 15)) { k = (i - 1.4) / 24; break; } } if (k < 1) { k = Math.max(.12, k); tmp.set(lerp(p.x, tmp.x, k), lerp(hy, tmp.y, k) + (1 - k) * .9, lerp(p.z, tmp.z, k)); } } else tmp.y = Math.min(tmp.y, 4.1);
     const k = 1 - Math.exp(-(G.camK || 9) * dt); G.camK = Math.min(9, (G.camK || 9) + dt * 5); camP.lerp(tmp, k); tmp.set(p.x, hy + (G.tall ? .1 : .3), p.z); look.lerp(tmp, k);
   }
   cam.position.copy(camP); cam.lookAt(look); if (Math.abs(cam.fov - fov) > .02) { cam.fov += (fov - cam.fov) * (G.snapFov ? 1 : 1 - Math.exp(-3 * dt)); cam.updateProjectionMatrix(); } G.snapFov = false;
@@ -69,11 +75,15 @@ function camera(dt, p) {
 }
 const tmp2 = V(0, 0, 0);
 const shot = (s, cut) => { G.shot = s ? { ...s, cut } : null; if (cut) G.snapFov = true; if (!s) G.camK = cut ? 9 : 1.2; };
-function render() { G.R.info.reset(); G.post.render(G.scene, G.cam); }
+const sv = V(0, 0, 0);
+function render() {
+  const st = G.where === 'street'; if (st) { const q = G.street.preset, u = G.post.u.sun.value; sv.copy(G.cam.position).addScaledVector(q.disc, 100).project(G.cam); const on = sv.z < 1 ? 1 : 0, off = Math.max(Math.abs(sv.x), Math.abs(sv.y)); u.set(sv.x * .5 + .5, sv.y * .5 + .5, on * q.flare * clamp(1 - (off - .98) / .12, 0, 1), 0); G.street.iceU.mirOn.value = G.street.mir.on ? 1 : 0; }
+  G.R.info.reset(); G.post.render(G.scene, G.cam, st && G.cam.position.y > -.8 ? G.street.mir : null);
+}
 
 // ---------- 雪、脚印、哈气 ----------
 function snowfall(scene) { const n = low ? 900 : 1500, r = rng(5), P = new Float32Array(n * 3), s = new Float32Array(n); for (let i = 0; i < n; i++) { P[i * 3] = r() * 30; P[i * 3 + 1] = r() * 14; P[i * 3 + 2] = r() * 30; s[i] = r(); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('s', new THREE.BufferAttribute(s, 1)); const u = { c: { value: V(0, 0, 0) }, t: uni.uTime, h: { value: 800 }, m: { value: glowTex() }, col: { value: new THREE.Color('#eef3fb') } }; const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: 'attribute float s;uniform vec3 c;uniform float t,h;varying float a;void main(){vec3 p=position;p.y=p.y-t*(.55+s*.6);p.x+=sin(t*.6+s*40.)*.5+t*.35;p.z+=cos(t*.5+s*30.)*.4;vec3 b=vec3(30.,14.,30.);vec3 o=c-vec3(15.,2.,15.);p=o+mod(p-o,b);vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;float d=-v.z;a=smoothstep(.8,2.6,d)*(1.-smoothstep(14.,22.,d));gl_PointSize=min(h*(.045+s*.05)/d,h*.028);}', fragmentShader: 'uniform sampler2D m;uniform vec3 col;varying float a;void main(){float k=smoothstep(.06,.3,texture2D(m,gl_PointCoord).a);gl_FragColor=vec4(col,k*a*.85);}' })); m.frustumCulled = false; scene.add(m); return { m, tick(dt, f) { u.c.value.copy(f); u.h.value = G.post.rt.height; m.visible = G.snow; u.col.value.set(G.street.preset.snow); } }; }
-function footprints(scene) { const N = 140, g = new THREE.CircleGeometry(.075, 10); g.scale(.8, 1.35, 1); g.rotateX(-Math.PI / 2); const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#46566f', transparent: true, opacity: .4, depthWrite: false }), N), M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = V(1, 1, 1), up = V(0, 1, 0); M.makeScale(0, 0, 0); for (let i = 0; i < N; i++) m.setMatrixAt(i, M); m.frustumCulled = false; scene.add(m); let k = 0; return { add(x, y, z, a, sd) { M.compose(V(x + Math.cos(a) * .1 * sd, y + .012, z - Math.sin(a) * .1 * sd), q.setFromAxisAngle(up, a), s); m.setMatrixAt(k++ % N, M); m.instanceMatrix.needsUpdate = true; } }; }
+function footprints(scene) { const N = 140, g = new THREE.CircleGeometry(.075, 10); g.scale(.8, 1.35, 1); g.rotateX(-Math.PI / 2); const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#46566f', transparent: true, opacity: .4, depthWrite: false }), N), M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = V(1, 1, 1), up = V(0, 1, 0); M.makeScale(0, 0, 0); for (let i = 0; i < N; i++) m.setMatrixAt(i, M); m.frustumCulled = false; scene.add(m); let k = 0; return { m, add(x, y, z, a, sd) { M.compose(V(x + Math.cos(a) * .1 * sd, y + .012, z - Math.sin(a) * .1 * sd), q.setFromAxisAngle(up, a), s); m.setMatrixAt(k++ % N, M); m.instanceMatrix.needsUpdate = true; } }; }
 function breath(scene) { const a = []; for (let i = 0; i < 4; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: '#dfe8f5', transparent: true, opacity: 0, depthWrite: false })); scene.add(s); a.push({ s, t: 9 }); } let q = 1, k = 0; return { tick(dt, c) { q -= dt; if (q < 0) { q = 2.1; const b = a[k++ % 4]; b.t = 0; const r = c.g.rotation.y + c.look[0], p = c.g.position; b.s.position.set(p.x + Math.sin(r) * .34, p.y + 1.33, p.z + Math.cos(r) * .34); b.v = [Math.sin(r) * .3, .16, Math.cos(r) * .3]; } for (const b of a) { b.t += dt; if (b.t < 1.5 && b.v) { b.s.position.addScaledVector(tmp.set(...b.v), dt * (1 - b.t / 1.7)); b.s.scale.setScalar(.14 + b.t * .36); b.s.material.opacity = .4 * Math.min(1, b.t * 5) * (1 - b.t / 1.5); } else b.s.material.opacity = 0; } } }; }
 
 // ---------- 能碰的东西 ----------
@@ -106,8 +116,8 @@ async function talk(a) { for (let i = 0; i < a.length; i++) await say(a[i][0], a
 const goal = t => { $('#goal').textContent = t; $('#goal').classList.toggle('on', !!t); };
 
 // ---------- 剧情 ----------
-function toTitle(cut) { G.mode = 'title'; G.lock = true; const c = G.cat; c.mode = 'stand'; c.g.position.set(5.9, 0, 3.5); c.g.rotation.y = 3.0; c.lookT = [0, -.12]; vel.set(0, 0, 0); shot({ p: V(3.1, 1.15, 11.4), l: V(4.9, 2.35, 0), f: 36, pt: V(6.4, 1.3, 13.2), lt: V(6.2, 3.7, 0), ft: 54, k: 1.6 }, cut); document.body.dataset.m = 'title'; goal(''); if (cut) { camP.copy(G.tall ? G.shot.pt : G.shot.p); } }
-async function begin() { audio.start(); audio.to('wind', .16); audio.to('mur', .02); audio.tune([57, 64, 69, 72, 71, 64, 68, 71], .3); document.body.dataset.m = 'play'; G.yaw = .35; G.pitch = .22; G.cat.lookT = [0, 0]; shot(null); await wait(900); G.mode = 'walk'; G.lock = false; goal('去亮着灯的“金葡萄”。路上也可以随便走走。'); hint(); }
+function toTitle(cut) { G.mode = 'title'; G.lock = true; const c = G.cat; c.mode = 'stand'; c.g.position.set(G.tall ? 12.4 : 9.6, 0, G.tall ? 5 : 4.7); c.g.rotation.y = -1.95; c.lookT = [0, -.08]; vel.set(0, 0, 0); shot({ p: V(16, 1.0, 8.3), l: V(3.4, 3.1, 5.1), f: 44, pt: V(21.4, .8, 8.9), lt: V(9.5, 4.15, 4.0), ft: 58, k: 1.6 }, cut); document.body.dataset.m = 'title'; goal(''); if (cut) { camP.copy(G.tall ? G.shot.pt : G.shot.p); } }
+async function begin() { audio.start(); audio.to('wind', .16); audio.to('mur', .02); audio.tune([57, 64, 69, 72, 71, 64, 68, 71], .3); document.body.dataset.m = 'play'; G.yaw = 1.32; G.pitch = .1; G.cat.lookT = [0, 0]; shot(null); await wait(900); G.mode = 'walk'; G.lock = false; goal('去亮着灯的“金葡萄”。路上也可以随便走走。'); hint(); }
 function hint() { const h = $('#hint'); h.textContent = coarse ? '左边拖动走路 · 右边拖动转镜头' : 'WASD 走路 · 按住鼠标拖动转镜头 · E 互动 · Shift 快走'; h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 6500); }
 async function enter() { G.mode = 'busy'; audio.knock(); await fade(1, 600); goto('tavern'); const c = G.cat; c.g.position.set(0, 0, 4.2); c.g.rotation.y = Math.PI; G.yaw = 0; G.pitch = .27; vel.set(0, 0, 0); audio.to('wind', .03); audio.to('fire', .5); if (!G.done) { audio.to('mur', .22); G.tavern.empty(false); G.tavern.slate([], '1500'); goal('左边长凳上还空着一个位子。'); chatter(true); } else goal('');
   shot({ p: V(1.7, 2.6, 6.6), l: V(-.4, 1.2, -2.5), f: 46, pt: V(.3, 2.9, 6.9), lt: V(0, 1.25, -2), ft: 62, p2: V(.8, 2.3, 6.1), push: 4 }, true); await fade(0, 900); await wait(1300); shot(null); G.mode = 'walk'; G.lock = false; }
@@ -155,8 +165,8 @@ function input() {
 function ui() {
   $('#start').onclick = begin; $('#act').onclick = act; $('#raise').onclick = raise; $('#say').onclick = () => nextTap && nextTap(); $('#walk').onclick = stand; $('#again').onclick = again;
   const pn = $('#panel'), mb = $('#more'); mb.onclick = () => { const o = pn.classList.toggle('on'); mb.setAttribute('aria-expanded', o); }; const tg = (id, f) => { const b = $(id); b.onclick = () => { b.setAttribute('aria-pressed', f()); }; };
-  tg('#oil', () => (G.oil = !G.oil)); tg('#snow', () => (G.snow = !G.snow)); tg('#snd', () => { audio.start(); return audio.toggle(); });
-  document.querySelectorAll('#time button').forEach(b => { b.onclick = () => { document.querySelectorAll('#time button').forEach(x => x.setAttribute('aria-pressed', x === b)); G.street.apply(b.dataset.k); if (G.where === 'street') goto('street'); else goto('tavern'); }; });
+  tg('#snow', () => (G.snow = !G.snow)); tg('#snd', () => { audio.start(); return audio.toggle(); });
+  document.querySelectorAll('#time button').forEach(b => { b.onclick = () => { document.querySelectorAll('#time button').forEach(x => x.setAttribute('aria-pressed', x === b)); setTime(b.dataset.k); }; });
 }
-window.__T = { G, step, render, shot, V, goto, begin, enter, act, raise, stand, auction, tap: () => nextTap && nextTap(), snapCam, run(sec, dt = 1 / 30) { for (let t = 0; t < sec; t += dt) step(dt); }, toTitle, PF };
+window.__T = { G, setTime, uni, step, render, shot, V, goto, begin, enter, act, raise, stand, auction, tap: () => nextTap && nextTap(), snapCam, run(sec, dt = 1 / 30) { for (let t = 0; t < sec; t += dt) step(dt); }, toTitle, PF };
 boot();

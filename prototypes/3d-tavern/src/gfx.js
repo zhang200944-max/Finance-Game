@@ -1,11 +1,20 @@
-// 画面底层：一种材质画所有东西（笔触 / 砖 / 木纹 / 石子路 + 自动积雪），再加一道“油画”后期
+// 画面底层：一种材质画所有东西（动画上色 + 砖 / 木纹 / 石子路 / 玻璃 + 自动积雪），人物描边，再加一道后期（柔光、光束、镜头光斑）
 import * as THREE from 'three';
 
-export const MAT = { paint: 0, brick: 1, wood: 2, cobble: 3, woodV: 4 };
+export const MAT = { paint: 0, brick: 1, wood: 2, cobble: 3, woodV: 4, glass: 5 };
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z), C3 = c => new THREE.Color(c);
 export const uni = {
-  tDetail: { value: null }, uSnow: { value: 1 }, uSnowCol: { value: new THREE.Color('#dfe6f2') },
-  uGlow: { value: 1 }, uRim: { value: new THREE.Color('#5d7fb0') }, uRimAmt: { value: 0.35 }, uTime: { value: 0 }, uSee: { value: new THREE.Vector4(0, 0, 0, 0) },
+  tDetail: { value: null }, tSky: { value: null }, uSkyOn: { value: 1 }, uSnow: { value: 1 }, uSnowCol: { value: C3('#eef2fb') }, uGlow: { value: 1 }, uTime: { value: 0 }, uSee: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uRim: { value: C3('#ffd0a0') }, uRimAmt: { value: 1 }, uSunDir: { value: V3(-1, .2, .1) }, uFogA: { value: C3('#b9a0cc') }, uFogS: { value: C3('#ffb98c') }, uFogD: { value: .01 }, uClip: { value: -99 }, uLine: { value: 1 },
 };
+// 天空底图的取样：方位和高度都做了拉伸，西边和地平线附近更清楚（和 tools/clouds.py 里的公式一一对应）
+export const SKY_GLSL = `uniform sampler2D tSky; float ash(float x){return sign(x)*log(abs(x)+sqrt(x*x+1.));}
+  vec4 skyTex(vec3 d){ float az=atan(d.z,-d.x), el=asin(clamp(d.y,-1.,1.)); return textureLod(tSky,vec2(.5+.5*ash(.62*az)/1.420038,ash(max(0.,(el+.069813)/1.640609)*7.)/2.644121),0.); }`;
+const FOG_V = `#include <fog_vertex>
+      vWP=(modelMatrix*vec4(transformed,1.)).xyz;`;
+const FOG_F = `#ifdef USE_FOG
+      { vec3 fd=vWP-cameraPosition; float ff=1.-exp(-uFogD*uFogD*vFogDepth*vFogDepth), fs=pow(saturate(dot(normalize(fd.xz+1e-4),normalize(uSunDir.xz))*.5+.5),4.); gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(uFogA,uFogS,fs),ff*(1.-.55*smoothstep(4.,26.,vWP.y))); }
+      #endif`;
 
 // 用固定种子的随机数，保证每次打开街道都一样
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -33,38 +42,84 @@ export function makeDetail(S = 512) {
   uni.tDetail.value = t; return t;
 }
 
-export function makeMaterial(extra = {}) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...extra });
+export function makeMaterial(fig) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true }); if (fig) m.defines = { FIG: 1 };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uni);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec3 aux; varying vec3 vAux; varying vec3 vOP; varying vec3 vON; varying vec3 vWN;`)
+      attribute vec3 aux; varying vec3 vAux; varying vec3 vOP; varying vec3 vON; varying vec3 vWN; varying vec3 vWP;`)
       .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
-      vAux=aux; vOP=position; vON=normal; vWN=normalize(inverseTransformDirection(transformedNormal,viewMatrix));`);
+      vAux=aux; vOP=position; vON=normal; vWN=normalize(inverseTransformDirection(transformedNormal,viewMatrix));`)
+      .replace('#include <fog_vertex>', FOG_V);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vAux; varying vec3 vOP; varying vec3 vON; varying vec3 vWN;
-      uniform sampler2D tDetail; uniform float uSnow,uGlow,uRimAmt; uniform vec4 uSee; uniform vec3 uSnowCol,uRim;
-      vec2 swp(vec2 a){return vAux.x>3.5?a.yx:a;}`)
+      varying vec3 vAux; varying vec3 vOP; varying vec3 vON; varying vec3 vWN; varying vec3 vWP;
+      uniform sampler2D tDetail; uniform float uSnow,uGlow,uRimAmt,uFogD,uClip,uSkyOn; uniform vec4 uSee; uniform vec3 uSnowCol,uRim,uSunDir,uFogA,uFogS;
+      ${SKY_GLSL}
+      vec2 swp(vec2 a){return (vAux.x>3.5&&vAux.x<4.5)?a.yx:a;}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      if(uSee.w>.01){ float dz=vViewPosition.z, k=dz/uSee.z; if(k<.86){ float q=length(vViewPosition.xy-uSee.xy*k)/(uSee.w*mix(.35,1.,k)); float dith=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); if(q<.55+.6*dith) discard; } }
+      if(vWP.y<uClip) discard;
+      if(uSee.w>.01){ float dz=vViewPosition.z, k=dz/uSee.z; if(k<.86&&dz<uSee.z-.75){ float q=length(vViewPosition.xy-uSee.xy*k)/(uSee.w*mix(.35,1.,k)); float dith=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); if(q<.55+.6*dith) discard; } }
+      float snw=0.;
+      #ifndef FIG
       vec3 bw=pow(abs(vON),vec3(6.)); bw/=(bw.x+bw.y+bw.z+1e-4);
       vec3 pp=vOP*.62;
       vec4 dt=texture2D(tDetail,swp(pp.zy))*bw.x+texture2D(tDetail,swp(pp.xz))*bw.y+texture2D(tDetail,swp(pp.xy))*bw.z;
       vec3 bp=vOP*.17; float big=texture2D(tDetail,bp.zy+.3).r*bw.x+texture2D(tDetail,bp.xz).r*bw.y+texture2D(tDetail,bp.xy+.6).r*bw.z;
       float id=vAux.x; float d=id<.5?dt.r:(id<1.5?dt.g:((id<2.5||id>3.5)?dt.b:dt.a));
-      float st=id<.5?.55:(id<1.5?1.1:1.);
-      diffuseColor.rgb*=(1.+(d-.5)*st)*(.78+.44*big);
-      diffuseColor.rgb*=vec3(1.+.16*(big-.5),1.,1.-.2*(big-.5));
-      float up=normalize(vWN).y; float snw=smoothstep(.42,.62,up+(big-.5)*.5+(dt.r-.5)*.3)*vAux.z*uSnow;
-      snw=vAux.z<.95?smoothstep(.45,.6,vAux.z+(big-.5)*1.3+(dt.r-.5)*.5-(dt.a-.5)*.25)*step(.01,vAux.z)*step(.4,up)*uSnow:snw;
-      diffuseColor.rgb=mix(diffuseColor.rgb,uSnowCol*(.9+.2*dt.r),snw);`)
+      float st=id<.5?.22:(id<1.5?.95:.85); if(id>4.5) st=0.;
+      diffuseColor.rgb*=(1.+(d-.5)*st)*(.86+.28*big);
+      diffuseColor.rgb*=vec3(1.+.12*(big-.5),1.,1.-.1*(big-.5));
+      float up=normalize(vWN).y; snw=smoothstep(.42,.56,up+(big-.5)*.5+(dt.r-.5)*.2)*vAux.z*uSnow;
+      snw=vAux.z<.95?smoothstep(.47,.56,vAux.z+(big-.5)*1.3+(dt.r-.5)*.35-(dt.a-.5)*.3)*step(.01,vAux.z)*step(.4,up)*uSnow:snw;
+      diffuseColor.rgb=mix(diffuseColor.rgb,uSnowCol*(.97+.06*dt.r),snw);
+      #endif`)
+      // 动画上色：人物只有“亮面 / 暗面”两档，背景的明暗也收得干净一些
+      .replace('#include <lights_lambert_pars_fragment>', `varying vec3 vViewPosition;
+      struct LambertMaterial { vec3 diffuseColor; float specularStrength; };
+      void RE_Direct_Lambert(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in LambertMaterial material,inout ReflectedLight reflectedLight){
+        float nl=dot(geometryNormal,directLight.direction);
+        #ifdef FIG
+        float c=smoothstep(.2,.27,nl)*.78+smoothstep(.66,.74,nl)*.16; float edge=smoothstep(.12,.22,nl)*(1.-smoothstep(.27,.42,nl));
+        reflectedLight.directDiffuse+=directLight.color*mix(.74,.9,uSkyOn)*BRDF_Lambert(material.diffuseColor*mix(vec3(1.),vec3(1.12,.86,.86),edge*.6))*c;
+        #else
+        nl=saturate(nl); float c=mix(nl,smoothstep(.04,.42,nl)*.92,.62);
+        reflectedLight.directDiffuse+=directLight.color*BRDF_Lambert(material.diffuseColor)*c;
+        #endif
+      }
+      void RE_IndirectDiffuse_Lambert(const in vec3 irradiance,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in LambertMaterial material,inout ReflectedLight reflectedLight){ reflectedLight.indirectDiffuse+=irradiance*BRDF_Lambert(material.diffuseColor); }
+      #define RE_Direct RE_Direct_Lambert
+      #define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance+=vColor.rgb*vAux.y*uGlow;`)
       .replace('#include <opaque_fragment>', `
-      float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=uRim*rim*uRimAmt*(diffuseColor.rgb+.12);
-      #include <opaque_fragment>`);
+      { vec3 wn=normalize(vWN), vd=normalize(vWP-cameraPosition); float nv=1.-saturate(-dot(wn,vd)), sd=dot(wn,uSunDir);
+      #ifdef FIG
+      if(vAux.y<.1) outgoingLight+=uRim*uRimAmt*smoothstep(.6,.68,nv)*smoothstep(-.25,.2,sd)*(.25+diffuseColor.rgb*.75);
+      #else
+      outgoingLight+=uRim*uRimAmt*.16*pow(nv,3.)*smoothstep(-.3,.4,sd)*(diffuseColor.rgb+.1);
+      if(vAux.x>4.5&&uSkyOn>.5){ vec3 r=reflect(vd,normalize(wn+vec3(sin(vOP.y*7.+vOP.x*3.),0.,0.)*.012)); r.y=abs(r.y)+.03; outgoingLight=mix(outgoingLight,skyTex(normalize(r)).rgb,.35+.6*pow(nv,2.)); }
+      else if(uSkyOn>.5&&vAux.x>2.5&&vAux.x<3.5){ vec3 r=reflect(vd,normalize(wn+vec3(dt.r-.5,0.,dt.g-.5)*.25)); r.y=abs(r.y)+.02; outgoingLight+=skyTex(normalize(r)).rgb*pow(nv,3.)*(1.-snw)*.75*smoothstep(.35,.6,d); }
+      if(snw>.4&&vFogDepth<13.){ vec2 q=floor(vWP.xz*46.+vWP.y*46.); float g=fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453); float tw=fract(g*917.+dot(vd,vec3(7.,11.,5.))*1.7); outgoingLight+=uRim*step(.9935,g)*smoothstep(.86,.97,tw)*uSnow*1.9*(1.-vFogDepth/13.); }
+      #endif
+      }
+      #include <opaque_fragment>`)
+      .replace('#include <fog_fragment>', FOG_F);
   };
-  m.customProgramCacheKey = () => 'painted';
+  m.customProgramCacheKey = () => 'anime' + (fig ? 1 : 0);
+  return m;
+}
+// 人物的描边：同一个模型再画一遍背面，往外推一点点
+export function makeLine() {
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide });
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, uni);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n attribute vec3 aux; varying vec3 vWP; varying float vA; uniform float uLine;')
+      .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+      vA=aux.y; { float dz=-(modelViewMatrix*vec4(transformed,1.)).z; transformed+=normalize(objectNormal)*aux.z*uLine*clamp(dz*.00125,.0022,.0085); }`).replace('#include <fog_vertex>', FOG_V);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n varying vec3 vWP; varying float vA; uniform vec4 uSee; uniform float uFogD,uClip; uniform vec3 uSunDir,uFogA,uFogS;')
+      .replace('#include <color_fragment>', 'if(vWP.y<uClip) discard; float lm=dot(vColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vColor.rgb*vColor.rgb*.5,vec3(.035,.018,.05),.45);').replace('#include <fog_fragment>', FOG_F);
+  };
+  m.customProgramCacheKey = () => 'line';
   return m;
 }
 
@@ -82,7 +137,7 @@ export class Builder {
     _m.compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(...sc)); _m.premultiply(this.top()); _n.getNormalMatrix(_m);
     const P = g.attributes.position, N = g.attributes.normal, base = this.p.length / 3, c = col(o.c || '#888'), mat = o.m || 0, emi = o.e || 0, snow = o.snow === undefined ? (this.snow || 0) : o.snow;
     for (let i = 0; i < P.count; i++) {
-      _v.fromBufferAttribute(P, i); _w.copy(_v); _c.copy(c); let bone = o.bone || 0; const ex = o.paint && o.paint(_w, _c); _v.applyMatrix4(_m);
+      _v.fromBufferAttribute(P, i); _w.copy(_v); _c.copy(c); if (o.shape) o.shape(_v); let bone = o.bone || 0; const ex = o.paint && o.paint(_w, _c); _v.applyMatrix4(_m);
       if (o.ao) { const [y0, y1, k] = o.ao, t = Math.min(1, Math.max(0, (_v.y - y0) / (y1 - y0))); _c.multiplyScalar(k + (1 - k) * t); }
       this.p.push(_v.x, _v.y, _v.z); _v.fromBufferAttribute(N, i).applyMatrix3(_n).normalize(); this.n.push(_v.x, _v.y, _v.z);
       this.c.push(_c.r, _c.g, _c.b); this.a.push(mat, emi, typeof ex === 'number' ? ex : snow); this.b.push(typeof bone === 'function' ? bone(_w) : bone);
@@ -118,7 +173,7 @@ export const S = {
   caps: (r, l, n = 10) => memo(`p${r},${l},${n}`, () => new THREE.CapsuleGeometry(r, l, LOD.low ? 2 : 3, LOD.low ? Math.max(5, Math.round(n * .75)) : n)),
   torus: (r, t, a = 6, b = 18) => memo(`t${r},${t},${a},${b}`, () => new THREE.TorusGeometry(r, t, a, b)),
   plane: (w, h, a = 1, b = 1) => memo(`q${w},${h},${a},${b}`, () => new THREE.PlaneGeometry(w, h, a, b)),
-  lathe: (pts, n = 20) => memo(`l${pts.join()},${n}`, () => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), n)),
+  lathe: (pts, n = 20) => memo(`l${pts.join()},${n}`, () => new THREE.LatheGeometry((pts[0][1] > pts[pts.length - 1][1] ? pts.slice().reverse() : pts).map(p => new THREE.Vector2(p[0], p[1])), n)),
   prism: (w, h, d) => memo(`i${w},${h},${d}`, () => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); return g; }),
 };
 
@@ -126,34 +181,47 @@ export function canvasTex(w, h, draw) { const c = document.createElement('canvas
 let glowT; export function glowTex() { return glowT || (glowT = canvasTex(128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.18, 'rgba(255,255,255,.42)'); q.addColorStop(.5, 'rgba(255,255,255,.1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); })); }
 export function glow(color, size, op = 1) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.scale.setScalar(size); return s; }
 
-// ---------- 后期：一趟画完 油画笔触 + 泛光 + 调色 + 暗角 + 画布纹 ----------
+// ---------- 后期：柔光 + 泛光 + 太阳光束 + 镜头光斑 + 调色，一趟画完 ----------
 export class Post {
   constructor(renderer) {
     this.r = renderer; const gl = renderer.getContext(); this.hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: this.hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
-    this.u = { t: { value: this.rt.texture }, px: { value: new THREE.Vector2() }, oil: { value: 1 }, k: { value: 1 }, time: { value: 0 }, bloom: { value: .55 }, expo: { value: 1 }, lift: { value: new THREE.Color(0, 0, 0) }, warm: { value: new THREE.Color(1, 1, 1) }, vig: { value: .5 }, sat: { value: 1.08 }, fade: { value: 0 } };
+    this.u = { t: { value: this.rt.texture }, px: { value: new THREE.Vector2() }, asp: { value: 1 }, time: { value: 0 }, bloom: { value: .55 }, soft: { value: .3 }, expo: { value: 1 }, lift: { value: new THREE.Color(0, 0, 0) }, warm: { value: new THREE.Color(1, 1, 1) }, vig: { value: .3 }, sat: { value: 1.08 }, con: { value: .15 }, fade: { value: 0 }, sun: { value: new THREE.Vector4(0, 0, 0, 0) }, sunC: { value: new THREE.Color('#ffd9a8') } };
     this.m = new THREE.ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `
-      varying vec2 v; uniform sampler2D t; uniform vec2 px; uniform float oil,k,time,bloom,expo,vig,sat,fade; uniform vec3 lift,warm;
-      vec3 S(vec2 o){vec3 c=min(textureLod(t,v+o*px,0.).rgb,vec3(24.));return c/(1.+dot(c,vec3(.3,.59,.11)));}
-      void Q(vec2 s,vec3 c0,inout vec3 acc,inout float w){vec3 a=S(s*vec2(1.,0.35)*k),b=S(s*vec2(.35,1.)*k),c=S(s*k),d=S(s*vec2(2.1,.9)*k),e=S(s*vec2(.9,2.1)*k);
-        vec3 m=(c0+a+b+c+d+e)/6.; vec3 vr=abs(c0-m)+abs(a-m)+abs(b-m)+abs(c-m)+abs(d-m)+abs(e-m); float q=dot(vr,vec3(1.)); float ww=1./(1e-4+pow(q*3.,4.)); acc+=m*ww; w+=ww;}
-      vec3 blur(float l,float r){vec2 o=px*exp2(l)*r;return (textureLod(t,v+o*vec2(1.,.4),l).rgb+textureLod(t,v+o*vec2(-.4,1.),l).rgb+textureLod(t,v+o*vec2(-1.,-.4),l).rgb+textureLod(t,v+o*vec2(.4,-1.),l).rgb)*.25;}
-      vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+      varying vec2 v; uniform sampler2D t; uniform vec2 px; uniform vec4 sun; uniform float asp,time,bloom,soft,expo,vig,sat,con,fade; uniform vec3 lift,warm,sunC;
+      vec3 L(vec2 p,float l){return min(textureLod(t,p,l).rgb,vec3(12.));}
+      vec3 blur(float l,float r){vec2 o=px*exp2(l)*r;return (L(v+o*vec2(1.,.4),l)+L(v+o*vec2(-.4,1.),l)+L(v+o*vec2(-1.,-.4),l)+L(v+o*vec2(.4,-1.),l))*.25;}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+      float disc(vec2 p,vec2 c,float r,float s){return 1.-smoothstep(r*(1.-s),r,length((p-c)*vec2(asp,1.)));}
+      vec3 tone(vec3 x){float m=max(x.r,max(x.g,x.b)),n=m<.7?m:.7+.3*(1.-exp(-(m-.7)/.3));x*=n/max(m,1e-4);return mix(x,vec3(n),clamp((m-1.1)*.11,0.,.75));}
       void main(){
-        vec3 c0=S(vec2(0.)); vec3 c=c0;
-        if(oil>.01){vec3 acc=vec3(0.);float w=0.;Q(vec2(1.,1.),c0,acc,w);Q(vec2(-1.,1.),c0,acc,w);Q(vec2(1.,-1.),c0,acc,w);Q(vec2(-1.,-1.),c0,acc,w);c=mix(c0,acc/w,oil);}
-        c=c/max(1e-3,1.-dot(c,vec3(.3,.59,.11)));
-        vec3 b=blur(2.,.7)*.35+blur(4.,.8)*.35+blur(5.,.8)*.3; c+=max(b-.55,0.)*bloom+b*.05*bloom;
-        c=c*expo*warm+lift; c=mat3(.86,.07,.07, .09,.84,.07, .1,.1,.8)*c; c=aces(c*.92);
-        float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,sat);
-        vec2 q=v-.5; c*=1.-vig*smoothstep(.25,.95,length(q*vec2(1.05,1.15)));
-        c=pow(c,vec3(1./2.2));
-        vec2 f=gl_FragCoord.xy; float cv=(sin(f.x*2.1)*sin(f.y*2.1))*.012*oil+(h(f+fract(time)*61.)-.5)*.022; c+=cv;
+        vec3 c=L(v,0.);
+        vec3 b1=blur(2.,.7),b2=blur(4.,.8),b3=blur(5.5,.9);
+        vec3 b=b1*.3+b2*.38+b3*.32; vec3 hi=max(b-.72,0.);
+        c+=hi*bloom; c=mix(c,1.-(1.-min(c,1.))*(1.-min(b*.75,1.))+max(c-1.,0.),soft);         // 柔光：亮的地方往外晕开一点
+        float vis=sun.z>.001?sun.z*smoothstep(.75,2.4,dot(L(sun.xy,3.),vec3(.34))):0.; if(vis>.001){ vec2 d=sun.xy-v; vec3 ray=vec3(0.); for(int i=0;i<10;i++){ float q=(float(i)+.5)/10.; vec3 s=L(v+d*q*.92,4.6); ray+=max(s-.78,0.)*(1.-q*.55); }
+          float dl=length(d*vec2(asp,1.)); c+=ray*.07*vis*sunC/(1.+dl*1.6);
+          c+=sunC*vis*(.2*exp(-dl*3.6)+.045*exp(-dl*1.2));
+          vec2 ax=vec2(.5)-sun.xy; vec3 f=vec3(0.); vec2 p=v;                                    // 一串镜头光斑
+          f+=vec3(1.,.55,.4)*disc(p,sun.xy+ax*.55,.035,.4)*.10; f+=vec3(.5,.8,1.)*disc(p,sun.xy+ax*.86,.018,.5)*.16; f+=vec3(.7,.5,1.)*disc(p,sun.xy+ax*1.45,.075,.25)*.06; f+=vec3(.45,1.,.8)*disc(p,sun.xy+ax*1.72,.03,.4)*.09; f+=vec3(1.,.7,.5)*disc(p,sun.xy+ax*2.15,.13,.18)*.05;
+          float rr=length((p-sun.xy)*vec2(asp,1.)); float w=(rr-.42)/.035; f+=vec3(exp(-(w-.6)*(w-.6)),exp(-w*w),exp(-(w+.6)*(w+.6)))*.01;
+          c+=f*vis; }
+        c=c*expo*warm; c=tone(c); c=pow(max(c,0.),vec3(1./2.2));
+        c=mix(c,c*c*(3.-2.*c),con); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,sat); c+=lift*(1.-l)*(1.-l);
+        vec2 q=v-.5; c*=1.-vig*smoothstep(.3,.95,length(q*vec2(1.05,1.15)));
+        c+=(h(gl_FragCoord.xy+fract(time)*61.)-.5)*.008;
         gl_FragColor=vec4(c*(1.-fade),1.);
       }` });
-    this.scene = new THREE.Scene(); this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.m)); this.cam = new THREE.Camera(); this.scene.children[0].frustumCulled = false;
+    this.scene = new THREE.Scene(); this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.m)); this.cam = new THREE.Camera(); this.scene.children[0].frustumCulled = false; renderer.shadowMap.autoUpdate = false; this.mc = new THREE.PerspectiveCamera(); this.mc.matrixAutoUpdate = this.mc.matrixWorldAutoUpdate = false; this.sv = new THREE.Vector3(); this.k = 0;
   }
-  size(w, h, dpr) { this.rt.setSize(Math.round(w * dpr), Math.round(h * dpr)); this.u.px.value.set(1 / this.rt.width, 1 / this.rt.height); this.u.k.value = Math.max(.9, Math.min(w, h) * dpr / 620); }
-  render(scene, cam) { this.r.setRenderTarget(this.rt); this.r.render(scene, cam); this.calls = this.r.info.render.calls; this.tris = this.r.info.render.triangles; this.r.setRenderTarget(null); this.r.render(this.scene, this.cam); }
+  size(w, h, dpr) { this.rt.setSize(Math.round(w * dpr), Math.round(h * dpr)); this.u.px.value.set(1 / this.rt.width, 1 / this.rt.height); this.u.asp.value = w / h; }
+  render(scene, cam, mir) {
+    this.r.shadowMap.needsUpdate = true;
+    if (mir && mir.on) { // 冰面倒影：把镜头翻到冰面下面再拍一张小的
+      const w = Math.max(64, Math.round(this.rt.width * mir.scale)), h = Math.max(64, Math.round(this.rt.height * mir.scale)); if (mir.rt.width !== w || mir.rt.height !== h) mir.rt.setSize(w, h);
+      const m = this.mc, R = new THREE.Matrix4().set(1, 0, 0, 0, 0, -1, 0, 2 * mir.y, 0, 0, 1, 0, 0, 0, 0, 1); cam.updateMatrixWorld(); m.matrixWorld.copy(cam.matrixWorld).premultiply(R).multiply(new THREE.Matrix4().makeScale(-1, 1, 1)); m.matrixWorldInverse.copy(m.matrixWorld).invert(); m.projectionMatrix.copy(cam.projectionMatrix); m.projectionMatrixInverse.copy(cam.projectionMatrixInverse); m.near = cam.near; m.far = cam.far;
+      uni.uClip.value = mir.y; const see = uni.uSee.value.w; uni.uSee.value.w = 0; mir.hide.forEach(o => { o.userData.v = o.visible; o.visible = false; }); this.r.setRenderTarget(mir.rt); this.r.render(scene, m); mir.hide.forEach(o => { o.visible = o.userData.v; }); uni.uClip.value = -99; uni.uSee.value.w = see;
+    }
+    this.r.setRenderTarget(this.rt); this.r.render(scene, cam); this.calls = this.r.info.render.calls; this.tris = this.r.info.render.triangles; this.r.setRenderTarget(null); this.r.render(this.scene, this.cam);
+  }
 }

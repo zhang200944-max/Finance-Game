@@ -15,6 +15,6 @@
 
 `3d-tavern_金葡萄酒馆.html`：双击就能玩，不需要联网。1637 年 2 月 3 日的哈勒姆运河街 + “金葡萄”酒馆 + 那场没人举手的拍卖，三四分钟。手机、电脑都能玩。
 
-- 源码在 `3d-tavern/src/`：`gfx.js` 画法（一种材质、自动积雪、油画后期），`figures.js` 人物，`street.js` 街道，`tavern.js` 酒馆，`main.js` 走路 / 镜头 / 剧情，`audio.js` 声音。
+- 源码在 `3d-tavern/src/`：`gfx.js` 画法（动画上色、描边、自动积雪、柔光和光束），`figures.js` 人物，`street.js` 街道，`tavern.js` 酒馆，`main.js` 走路 / 镜头 / 剧情，`audio.js` 声音，`sky/` 三张画好的天空（怎么画的见 `3d-tavern/tools/README.md`）。
 - 改完重新打包：`cd prototypes/3d-tavern && npm install && npm run build`。
 - 网址后面加 `?test`，画面停住，由 `window.__T.step(秒)` 推进，给自动试玩用。
